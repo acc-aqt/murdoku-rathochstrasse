@@ -220,7 +220,7 @@
       selected = null;
       say("Everyone is where they really were! So who did it? Click the culprit above.");
     } else {
-      say("Not quite: at least one statement does not hold yet.");
+      say(`Not quite: a statement does not hold yet, or nobody was alone in a room with ${data.victim}.`);
     }
     draw();
   }
