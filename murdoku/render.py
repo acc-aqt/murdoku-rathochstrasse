@@ -1,0 +1,390 @@
+"""Draws the puzzle and its solution as one printable, comic-style HTML document."""
+
+from html import escape
+
+from murdoku.art import FURNITURE_ART, INK, face, paw
+from murdoku.grid import (
+    BLOCKED,
+    CAT_SPOT,
+    CELLS,
+    DOORS,
+    FURNITURE,
+    ROOM_NAMES,
+    SIZE,
+    WINDOWS,
+    furniture_name,
+    room_at,
+)
+from murdoku.puzzle import CAST, CLUES, HOSTS, INTRO, PUZZLE, REVEAL, RULES, SUBTITLE, TITLE
+from murdoku.solver import culprit
+
+CELL = 56
+MARGIN = 12
+PLAN = SIZE * CELL + 2 * MARGIN
+INSET = 6
+COMIC_FONT = "'Chalkboard SE', 'Comic Sans MS', 'Marker Felt', cursive"
+
+TILED = ("T", "K", "W")
+ROOM_TINTS = {
+    "N": "#f0cf9a",
+    "B": "#e9c4a0",
+    "C": "#ecd3a8",
+    "T": "#c9e9f2",
+    "K": "#f3e6c4",
+    "H": "#ecd3a8",
+    "W": "#d5ecdf",
+    "S": "#f2c9a0",
+    "L": "#f5d58e",
+}
+
+ROOM_LABEL_CELLS = {
+    "N": (3, 1),
+    "B": (1, 4),
+    "C": (3, 4),
+    "T": (3, 5),
+    "K": (5, 6),
+    "H": (5, 4),
+    "W": (6, 2),
+    "S": (7, 2),
+    "L": (7, 5),
+}
+
+TOKEN_COLOURS = {
+    "Alex": "#2a7fd1",
+    "Urska": "#d6408a",
+    "Berlioz": "#5b5f66",
+    "Manouche": "#e08a2e",
+    "Matthias": "#2f9e5f",
+    "Sarah": "#8a56c9",
+    "Simon": "#d9432f",
+    "Mina": "#12a3a3",
+    "Ole": "#b39a12",
+}
+
+SIDES = {"N": (-1, 0), "S": (1, 0), "W": (0, -1), "E": (0, 1)}
+
+DEFS = f"""<defs>
+<filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+<feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="noise"/>
+<feDisplacementMap in="SourceGraphic" in2="noise" scale="2.6"/>
+</filter>
+<pattern id="planks" width="{CELL}" height="20" patternUnits="userSpaceOnUse">
+<path d="M0 0.5 H{CELL} M0 10.5 H{CELL} M18 0 V10 M44 10 V20" stroke="#8a5a2b" stroke-width="0.9" opacity="0.35" fill="none"/>
+</pattern>
+<pattern id="tiles" width="20" height="20" patternUnits="userSpaceOnUse">
+<path d="M0 0.5 H20 M0.5 0 V20" stroke="#ffffff" stroke-width="1.6" opacity="0.8" fill="none"/>
+</pattern>
+</defs>"""
+
+
+def _corner(cell):
+    row, col = cell
+    return MARGIN + (col - 1) * CELL, MARGIN + (row - 1) * CELL
+
+
+def _edge(cell, side):
+    x, y = _corner(cell)
+    return {
+        "N": (x, y, x + CELL, y),
+        "S": (x, y + CELL, x + CELL, y + CELL),
+        "W": (x, y, x, y + CELL),
+        "E": (x + CELL, y, x + CELL, y + CELL),
+    }[side]
+
+
+def _is_door(cell, other):
+    return (cell, other) in DOORS or (other, cell) in DOORS
+
+
+def _floor():
+    parts = []
+    for cell in CELLS:
+        x, y = _corner(cell)
+        room = room_at(cell)
+        texture = "tiles" if room in TILED else "planks"
+        box = f'x="{x}" y="{y}" width="{CELL}" height="{CELL}"'
+        parts.append(f'<rect {box} fill="{ROOM_TINTS[room]}"/><rect {box} fill="url(#{texture})"/>')
+        parts.append(
+            f'<rect {box} fill="none" stroke="{INK}" stroke-width="0.9" '
+            'stroke-dasharray="3 4" opacity="0.45"/>'
+        )
+    return parts
+
+
+def _joins(cell):
+    """Sides on which the same piece of furniture continues into the next cell."""
+    name = furniture_name(cell)
+    return {
+        side
+        for side, (d_row, d_col) in SIDES.items()
+        if furniture_name((cell[0] + d_row, cell[1] + d_col)) == name
+    }
+
+
+def _toward(cell, name):
+    for side, (d_row, d_col) in SIDES.items():
+        if furniture_name((cell[0] + d_row, cell[1] + d_col)) == name:
+            return side
+    return None
+
+
+def _furniture_box(cell):
+    x, y = _corner(cell)
+    joins = _joins(cell)
+    left = x + (0 if "W" in joins else INSET)
+    top = y + (0 if "N" in joins else INSET)
+    right = x + CELL - (0 if "E" in joins else INSET)
+    bottom = y + CELL - (0 if "S" in joins else INSET)
+    return left, top, right - left, bottom - top
+
+
+def _furniture(occupied):
+    shadows, drawings, labels = [], [], []
+    for cell, piece in FURNITURE.items():
+        x, y = _corner(cell)
+        left, top, width, height = _furniture_box(cell)
+        shadows.append(
+            f'<rect x="{left + 3}" y="{top + 4}" width="{width}" height="{height}" rx="5" '
+            f'fill="{INK}" opacity="0.28"/>'
+        )
+        drawings.append(
+            FURNITURE_ART[piece.name](
+                left,
+                top,
+                width,
+                height,
+                cell=cell,
+                joins=_joins(cell),
+                toward=_toward(cell, "Dining table"),
+            )
+        )
+        if piece.kind == BLOCKED:
+            drawings.append(_no_entry(x + CELL - 11, y + 11))
+        if piece.kind == CAT_SPOT:
+            drawings.append(paw(x + CELL - 11, y + 11))
+        if cell not in occupied:
+            labels.append(_label(x + CELL / 2, y + CELL - 4, piece.name, size=7.2))
+    return shadows, drawings, labels
+
+
+def _no_entry(cx, cy):
+    return (
+        f'<circle cx="{cx}" cy="{cy}" r="7" fill="#e03c31" stroke="{INK}" stroke-width="1.2"/>'
+        f'<rect x="{cx - 4}" y="{cy - 1.4}" width="8" height="2.8" fill="#fff"/>'
+    )
+
+
+def _label(x, y, text, size, anchor="middle", colour=INK):
+    return (
+        f'<text x="{x}" y="{y}" text-anchor="{anchor}" font-size="{size}" font-weight="700" '
+        f'fill="{colour}" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" '
+        f'paint-order="stroke">{escape(text)}</text>'
+    )
+
+
+def _walls():
+    segments = []
+    for cell in CELLS:
+        for side, (d_row, d_col) in SIDES.items():
+            other = (cell[0] + d_row, cell[1] + d_col)
+            if room_at(other) == room_at(cell) or _is_door(cell, other):
+                continue
+            x1, y1, x2, y2 = _edge(cell, side)
+            segments.append(f"M{x1} {y1} L{x2} {y2}")
+    path = " ".join(segments)
+    shadow = (
+        f'<path d="{path}" transform="translate(2.5 3.5)" stroke="{INK}" stroke-width="5.5" '
+        'stroke-linecap="round" opacity="0.25" fill="none"/>'
+    )
+    ink = f'<path d="{path}" stroke="{INK}" stroke-width="5.5" stroke-linecap="round" fill="none"/>'
+    windows = "".join(
+        '<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="#8fd3f7" stroke-width="2.4"/>'.format(
+            *_edge(cell, side)
+        )
+        for cell, side in WINDOWS
+    )
+    return [shadow, ink, windows]
+
+
+def _room_labels():
+    parts = []
+    for room, cell in ROOM_LABEL_CELLS.items():
+        x, y = _corner(cell)
+        parts.append(_label(x + 5, y + 12, ROOM_NAMES[room].upper(), size=7.4, anchor="start", colour="#7a3b12"))
+    return parts
+
+
+def _token(character, cx, cy, radius, asleep=False):
+    return face(cx, cy, radius, TOKEN_COLOURS[character.name], character.is_cat, asleep)
+
+
+def _tokens(positions):
+    parts = []
+    for character in CAST:
+        x, y = _corner(positions[character.name])
+        cx, cy = x + CELL / 2, y + CELL / 2 - 3
+        asleep = character.name == PUZZLE.victim
+        parts.append(f'<circle cx="{cx + 2}" cy="{cy + 3}" r="19" fill="{INK}" opacity="0.3"/>')
+        parts.append(f'<circle cx="{cx}" cy="{cy}" r="20.5" fill="#fff" stroke="{INK}" stroke-width="2"/>')
+        parts.append(_token(character, cx, cy + 1, 15.5, asleep))
+        parts.append(_label(cx, y + CELL - 5, character.name.upper(), size=8.2))
+        if asleep:
+            parts.append(_label(cx + 20, cy - 12, "Zzz", size=10, colour="#2a6fdb"))
+    return parts
+
+
+def _compass():
+    x, y = PLAN - MARGIN - CELL * 0.75, MARGIN + CELL * 0.85
+    return (
+        f'<circle cx="{x}" cy="{y}" r="19" fill="#fff" stroke="{INK}" stroke-width="2"/>'
+        f'<path d="M{x} {y - 15} l7 20 l-7 -5 l-7 5 z" fill="#e03c31" stroke="{INK}" '
+        'stroke-width="1.5" stroke-linejoin="round"/>'
+        + _label(x, y + 16, "N", size=9)
+    )
+
+
+def plan_svg(positions=None):
+    positions = positions or {}
+    shadows, drawings, labels = _furniture(occupied=set(positions.values()))
+    wobbly = shadows + drawings + _walls()
+    tokens = _tokens(positions) if positions else []
+    crisp = labels + tokens + _room_labels() + [_compass()]
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {PLAN} {PLAN}" '
+        f'width="{PLAN}" height="{PLAN}" font-family="{COMIC_FONT}">'
+        + DEFS
+        + "".join(_floor())
+        + f'<g filter="url(#wobble)">{"".join(wobbly)}</g>'
+        + "".join(crisp)
+        + "</svg>"
+    )
+
+
+def _portrait(character):
+    asleep = character.name == PUZZLE.victim
+    return (
+        '<svg class="portrait" viewBox="0 0 44 44" width="38" height="38">'
+        f'<circle cx="22" cy="23" r="20" fill="#fff" stroke="{INK}" stroke-width="2"/>'
+        + _token(character, 22, 25, 14.5, asleep)
+        + "</svg>"
+    )
+
+
+def _statements():
+    clue_of = {clue.who: clue.text for clue in CLUES}
+    cards = []
+    for character in CAST:
+        clue = clue_of.get(character.name, f"{character.name} was found motionless. No statement.")
+        cards.append(
+            f'<div class="statement">{_portrait(character)}'
+            f'<div class="bubble">{escape(clue)}</div></div>'
+        )
+    return "".join(cards)
+
+
+def _legend():
+    def icon(drawing):
+        return f'<svg viewBox="0 0 20 20" width="17" height="17">{drawing}</svg>'
+
+    seat = '<rect x="2" y="2" width="16" height="16" rx="5" fill="#9aa7b5" stroke="#1b1b1b" stroke-width="2"/>'
+    return (
+        '<p class="legend">'
+        f"<span>{icon(seat)} Seats: people and cats</span>"
+        f"<span>{icon(paw(10, 10, 1.2))} Cat spot: cats only</span>"
+        f"<span>{icon(_no_entry(10, 10))} Blocked: nobody</span>"
+        "</p>"
+    )
+
+
+def _reveal(positions):
+    victim_cell = positions[PUZZLE.victim]
+    spot = furniture_name(victim_cell)
+    room = ROOM_NAMES[room_at(victim_cell)]
+    where = f"on the {spot.lower()} in the {room}" if spot else f"on the floor of the {room}"
+    return REVEAL.format(
+        where=where,
+        culprit=culprit(PUZZLE, positions),
+        hosts=" and ".join(HOSTS),
+        hosts_room=ROOM_NAMES[room_at(positions[HOSTS[0]])].lower(),
+    )
+
+
+STYLE = f"""
+@page {{ size: A4; margin: 9mm; }}
+* {{ box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
+body {{ font-family: {COMIC_FONT}; color: {INK}; margin: 0; font-size: 11.5px; line-height: 1.32; }}
+.page {{ width: 190mm; margin: 0 auto; page-break-after: always; }}
+.page:last-child {{ page-break-after: auto; }}
+.panel {{ border: 3px solid {INK}; border-radius: 4px; box-shadow: 4px 5px 0 {INK}; }}
+.banner {{ display: flex; align-items: center; gap: 14px; padding: 8px 14px; margin-bottom: 10px;
+  background-color: #ffd23f;
+  background-image: radial-gradient(#f28c28 22%, transparent 24%);
+  background-size: 9px 9px; }}
+h1 {{ font-family: 'Marker Felt', {COMIC_FONT}; font-size: 33px; line-height: 1; margin: 0; color: #fff;
+  -webkit-text-stroke: 1.6px {INK}; text-shadow: 3px 3px 0 {INK}; transform: rotate(-1.5deg); letter-spacing: 0.5px; }}
+h2 {{ font-size: 15px; margin: 6px 0 0; background: #fff; display: inline-block; padding: 1px 9px;
+  border: 2px solid {INK}; transform: rotate(-1deg); }}
+.burst {{ margin-left: auto; flex: none; width: 80px; height: 80px; display: grid; place-items: center;
+  text-align: center; font-family: 'Marker Felt', {COMIC_FONT}; font-size: 13px; line-height: 1; color: #fff;
+  background: #e03c31; -webkit-text-stroke: 0.6px {INK}; transform: rotate(9deg);
+  clip-path: polygon(50% 0, 61% 14%, 79% 7%, 80% 26%, 98% 30%, 87% 46%, 100% 61%, 82% 67%, 84% 86%, 66% 81%, 55% 100%, 43% 83%, 25% 91%, 23% 71%, 4% 66%, 15% 50%, 2% 34%, 20% 28%, 22% 9%, 40% 15%); }}
+.caption {{ background: #fffbe6; padding: 6px 10px; margin: 0 0 9px; font-size: 12px; }}
+.plan {{ background: #7fc8a9; padding: 4px; text-align: center; line-height: 0; }}
+.legend {{ display: flex; justify-content: center; gap: 22px; margin: 9px 0 7px; font-weight: 700; }}
+.legend svg {{ vertical-align: -4px; }}
+.columns {{ display: grid; grid-template-columns: 5fr 7fr; gap: 12px; }}
+.rules {{ background: #dff1ff; padding: 5px 10px; align-self: start; font-size: 10.8px; }}
+h3 {{ font-family: 'Marker Felt', {COMIC_FONT}; font-size: 16px; margin: 0 0 3px; }}
+ol {{ margin: 0; padding-left: 17px; }}
+li {{ margin-bottom: 2px; }}
+.statements {{ display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; align-content: start; }}
+.statement {{ display: flex; align-items: center; gap: 7px; }}
+.statement:first-child {{ grid-column: span 2; }}
+.portrait {{ flex: none; }}
+.bubble {{ position: relative; flex: 1; background: #fff; border: 2px solid {INK}; border-radius: 12px;
+  padding: 3px 9px; box-shadow: 2px 3px 0 {INK}; }}
+.bubble::before {{ content: ''; position: absolute; left: -8px; top: 50%; width: 11px; height: 11px;
+  background: #fff; border-left: 2px solid {INK}; border-bottom: 2px solid {INK};
+  transform: translateY(-50%) rotate(45deg); }}
+.reveal {{ background: #fffbe6; padding: 10px 14px; margin-top: 12px; font-size: 14px; }}
+@media screen {{ body {{ background: #cfd3d6; }} .page {{ background: #fff; padding: 9mm; width: 210mm; margin: 8mm auto; }} }}
+"""
+
+
+def _banner(heading, burst):
+    return (
+        '<header class="banner panel">'
+        f"<div><h1>{escape(heading)}</h1><h2>{escape(SUBTITLE)}</h2></div>"
+        f'<div class="burst">{burst}</div>'
+        "</header>"
+    )
+
+
+def document(positions):
+    rules = "".join(f"<li>{escape(rule)}</li>" for rule in RULES)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{escape(TITLE)}</title>
+<style>{STYLE}</style>
+</head>
+<body>
+<section class="page">
+{_banner(TITLE, "WHO<br>DID IT?!")}
+<p class="caption panel">{escape(INTRO)}</p>
+<div class="plan panel">{plan_svg()}</div>
+{_legend()}
+<div class="columns">
+<div class="rules panel"><h3>The rules</h3><ol>{rules}</ol></div>
+<div class="statements">{_statements()}</div>
+</div>
+</section>
+<section class="page">
+{_banner("Case closed!", "NOT A<br>MURDER!")}
+<div class="plan panel">{plan_svg(positions)}</div>
+<p class="reveal panel">{escape(_reveal(positions))}</p>
+</section>
+</body>
+</html>
+"""
