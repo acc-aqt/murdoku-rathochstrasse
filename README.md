@@ -11,7 +11,7 @@ Building needs Python 3.12 or newer, nothing else. Node is only needed for the g
 ```sh
 python3 -m murdoku          # writes out/murdoku.html; open it in a browser to play
 python3 -m unittest         # checks the clues give exactly one solution, and the game data
-node --test tests/          # checks the rules of the game board
+node --test tests/game_logic.test.js   # checks the rules of the game board
 ```
 
 - `murdoku/grid.py`: the rooms, furniture, doors and windows.
