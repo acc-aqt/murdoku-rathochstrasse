@@ -33,6 +33,14 @@ test("the case is solved only when everyone is placed correctly", () => {
   assert.equal(logic.isSolved({ Alex: "1-1", Ole: "2-2" }, solution), true);
 });
 
+test("a character can be noted on several squares, and each note toggles off again", () => {
+  const one = logic.toggleNote({}, "Sarah", "6-7");
+  const two = logic.toggleNote(one, "Sarah", "6-9");
+  assert.deepEqual(two, { Sarah: ["6-7", "6-9"] });
+  assert.deepEqual(logic.toggleNote(two, "Sarah", "6-7"), { Sarah: ["6-9"] });
+  assert.deepEqual(logic.toggleNote(two, "Ole", "6-7"), { Sarah: ["6-7", "6-9"], Ole: ["6-7"] });
+});
+
 test("toggling a mark adds it, and toggling again removes it", () => {
   assert.deepEqual(logic.toggleMark([], "1-1"), ["1-1"]);
   assert.deepEqual(logic.toggleMark(["1-1", "2-2"], "1-1"), ["2-2"]);

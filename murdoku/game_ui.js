@@ -1,7 +1,9 @@
 // Makes the printed plan playable: pick a character, click a square.
 (() => {
   const SVG = "http://www.w3.org/2000/svg";
-  const WELCOME = "Pick a character above, then click a square. Click an empty square to cross it out.";
+  const WELCOME =
+    "Pick a character above, then click a square. Turn on Notes to mark every square a character could be on.";
+  const NOTE_STEP = 17;
 
   const data = JSON.parse(document.getElementById("game-data").textContent);
   const secret = JSON.parse(atob(data.secret));
@@ -12,14 +14,17 @@
   const plan = document.getElementById("play-plan");
   const tokenLayer = plan.querySelector("#tokens");
   const markLayer = plan.querySelector("#marks");
+  const noteLayer = plan.querySelector("#notes");
+  const notesButton = document.getElementById("notes-mode");
   const message = document.getElementById("message");
 
   let state = load();
   let selected = null;
   let accusing = false;
+  let noting = false;
 
   function freshState() {
-    return { placed: {}, marks: [], struck: [], solved: false };
+    return { placed: {}, notes: {}, marks: [], struck: [], solved: false };
   }
 
   function cellExists(cell) {
@@ -32,8 +37,12 @@
       const placed = Object.entries(saved.placed || {}).filter(
         ([name, cell]) => name in isCat && cellExists(cell),
       );
+      const notes = Object.entries(saved.notes || {})
+        .filter(([name]) => name in isCat)
+        .map(([name, cells]) => [name, cells.filter(cellExists)]);
       return {
         placed: Object.fromEntries(placed),
+        notes: Object.fromEntries(notes),
         marks: (saved.marks || []).filter(cellExists),
         struck: (saved.struck || []).filter((name) => name in isCat),
         solved: saved.solved === true,
@@ -88,9 +97,27 @@
     });
   }
 
+  function drawNotes() {
+    const occupied = Object.values(state.placed);
+    noteLayer.replaceChildren();
+    data.cast.forEach(({ name }, slot) => {
+      if (name in state.placed) return;
+      const dx = ((slot % 3) - 1) * NOTE_STEP;
+      const dy = (Math.floor(slot / 3) - 1) * NOTE_STEP;
+      (state.notes[name] || [])
+        .filter((cell) => !occupied.includes(cell))
+        .forEach((cell) => {
+          const [x, y] = centre(cell);
+          noteLayer.append(shape("use", { href: `#note-${name}`, x: x + dx, y: y + dy }));
+        });
+    });
+  }
+
   function draw() {
     drawTokens();
     drawMarks();
+    drawNotes();
+    notesButton.setAttribute("aria-pressed", String(noting));
     const occupied = Object.values(state.placed);
     plan.querySelectorAll("[data-label]").forEach((label) => {
       label.style.visibility = occupied.includes(label.dataset.label) ? "hidden" : "";
@@ -118,6 +145,12 @@
     if (selected) {
       if (!MurdokuLogic.canStand(kind, isCat[selected])) {
         say(kind === "blocked" ? "Nobody can be there." : "Only a cat fits there.");
+        return;
+      }
+      if (noting) {
+        state.notes = MurdokuLogic.toggleNote(state.notes, selected, cell);
+        say(`Keep clicking: mark every square ${selected} could be on.`);
+        changed();
         return;
       }
       state.placed = MurdokuLogic.place(state.placed, selected, cell);
@@ -149,6 +182,20 @@
     }
   }
 
+  function pickPrompt(name) {
+    return noting
+      ? `Where could ${name} be? Click every possible square.`
+      : `Where was ${name}? Click a square.`;
+  }
+
+  function toggleNoting() {
+    if (state.solved) return;
+    noting = !noting;
+    if (selected) say(pickPrompt(selected));
+    else say(noting ? "Notes on: pick a character, then click every square they could be on." : WELCOME);
+    draw();
+  }
+
   function clickPick(name) {
     if (state.solved) return;
     if (accusing) {
@@ -156,7 +203,7 @@
       return;
     }
     selected = selected === name ? null : name;
-    say(selected ? `Where was ${name}? Click a square.` : WELCOME);
+    say(selected ? pickPrompt(name) : WELCOME);
     draw();
   }
 
@@ -179,7 +226,8 @@
   }
 
   function hasProgress() {
-    return Object.keys(state.placed).length + state.marks.length + state.struck.length > 0;
+    const noted = Object.values(state.notes).flat().length;
+    return Object.keys(state.placed).length + noted + state.marks.length + state.struck.length > 0;
   }
 
   function startOver() {
@@ -207,6 +255,7 @@
     statement.addEventListener("click", () => toggleStruck(statement.dataset.name));
   });
   document.getElementById("check").addEventListener("click", check);
+  notesButton.addEventListener("click", toggleNoting);
   document.querySelectorAll(".start-over").forEach((button) => {
     button.addEventListener("click", startOver);
   });

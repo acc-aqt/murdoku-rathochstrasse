@@ -35,7 +35,11 @@ const MurdokuLogic = (() => {
     return marks.includes(cell) ? marks.filter((mark) => mark !== cell) : [...marks, cell];
   }
 
-  return { canStand, remove, place, conflicts, isSolved, toggleMark };
+  function toggleNote(notes, name, cell) {
+    return { ...notes, [name]: toggleMark(notes[name] || [], cell) };
+  }
+
+  return { canStand, remove, place, conflicts, isSolved, toggleMark, toggleNote };
 })();
 
 if (typeof module !== "undefined") module.exports = MurdokuLogic;

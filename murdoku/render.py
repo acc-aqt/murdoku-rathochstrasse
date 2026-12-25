@@ -247,9 +247,20 @@ def _tokens(positions):
 
 def _token_defs():
     pieces = "".join(
-        f'<g id="token-{escape(character.name)}">{_token_drawing(character)}</g>' for character in CAST
+        f'<g id="token-{escape(character.name)}">{_token_drawing(character)}</g>'
+        f'<g id="note-{escape(character.name)}">{_note_drawing(character)}</g>'
+        for character in CAST
     )
     return f"<defs>{pieces}</defs>"
+
+
+def _note_drawing(character):
+    """A small badge for pencilling in where a character could be, drawn around (0, 0)."""
+    return (
+        f'<circle r="7.8" fill="{TOKEN_COLOURS[character.name]}" stroke="#fff" stroke-width="1.4"/>'
+        f'<text y="2.7" text-anchor="middle" font-size="7.6" font-weight="700" fill="#fff">'
+        f"{escape(character.initials)}</text>"
+    )
 
 
 def _click_targets():
@@ -281,7 +292,7 @@ def plan_svg(positions=None):
         pieces = _tokens(positions)
         on_top = []
     else:
-        pieces = [_token_defs(), '<g id="marks"></g>', '<g id="tokens"></g>']
+        pieces = [_token_defs(), '<g id="marks"></g>', '<g id="notes"></g>', '<g id="tokens"></g>']
         on_top = _click_targets()
     crisp = labels + pieces + _room_labels() + [_compass()] + on_top
     return (
@@ -328,6 +339,7 @@ def _tray():
         f'<div class="tray">{picks}</div>'
         '<div class="controls">'
         '<p id="message" class="panel" aria-live="polite"></p>'
+        '<button type="button" id="notes-mode" class="action" aria-pressed="false">Notes</button>'
         '<button type="button" id="check" class="action">Check</button>'
         '<button type="button" class="action start-over">Start over</button>'
         "</div></div>"
@@ -405,7 +417,7 @@ li {{ margin-bottom: 2px; }}
 .clash {{ fill: none; stroke: #e03c31; stroke-width: 3.5; stroke-dasharray: 6 4; }}
 .game {{ display: none; }}
 @media print {{
-  #tokens, #marks {{ display: none; }}
+  #tokens, #marks, #notes {{ display: none; }}
   [data-label] {{ visibility: visible !important; }}
   .statement.struck {{ opacity: 1; text-decoration: none; }}
 }}
@@ -428,7 +440,8 @@ li {{ margin-bottom: 2px; }}
   #message {{ flex: 1; margin: 0; padding: 6px 10px; background: #fffbe6; font-size: 13px; }}
   .action {{ padding: 4px 14px; font-size: 13px; }}
   #check {{ background: #7fc8a9; }}
-  body.solved #check {{ display: none; }}
+  #notes-mode[aria-pressed="true"] {{ background: #ffd23f; box-shadow: inset 2px 3px 0 {INK}; }}
+  body.solved #check, body.solved #notes-mode {{ display: none; }}
   .cell {{ cursor: pointer; }}
   .cell:hover {{ fill: rgba(255, 255, 255, 0.4); }}
   body.solved .cell {{ cursor: default; }}
