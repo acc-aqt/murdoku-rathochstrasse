@@ -30,7 +30,7 @@ TILED = ("T", "K", "W")
 ROOM_TINTS = {
     "N": "#f0cf9a",
     "B": "#e9c4a0",
-    "C": "#ecd3a8",
+    "C": "#d9cfea",
     "T": "#c9e9f2",
     "K": "#f3e6c4",
     "H": "#ecd3a8",
@@ -185,6 +185,23 @@ def _label(x, y, text, size, anchor="middle", colour=INK):
     )
 
 
+def _door_sills():
+    """A wooden sill across every door, so a gap in the wall still shows where a room ends."""
+    parts = []
+    for cell, other in DOORS:
+        side = next(
+            side
+            for side, (d_row, d_col) in SIDES.items()
+            if (cell[0] + d_row, cell[1] + d_col) == other
+        )
+        x1, y1, x2, y2 = _edge(cell, side)
+        parts.append(
+            f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#8a4b1f" stroke-width="4.5"/>'
+            f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="#e9b77a" stroke-width="2"/>'
+        )
+    return "".join(parts)
+
+
 def _walls():
     segments = []
     for cell in CELLS:
@@ -206,7 +223,7 @@ def _walls():
         )
         for cell, side in WINDOWS
     )
-    return [shadow, ink, windows]
+    return [shadow, _door_sills(), ink, windows]
 
 
 def _room_labels():
