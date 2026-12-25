@@ -1,8 +1,10 @@
-"""Draws the puzzle and its solution as one printable, comic-style HTML document."""
+"""Draws the puzzle as one comic-style HTML document: playable on screen, printable on paper."""
 
+import json
 from html import escape
 
 from murdoku.art import FURNITURE_ART, INK, face, paw
+from murdoku.game import cell_key, cell_kind, game_data, game_script
 from murdoku.grid import (
     BLOCKED,
     CAT_SPOT,
@@ -163,7 +165,8 @@ def _furniture(occupied):
         if piece.kind == CAT_SPOT:
             drawings.append(paw(x + CELL - 11, y + 11))
         if cell not in occupied:
-            labels.append(_label(x + CELL / 2, y + CELL - 4, piece.name, size=7.2))
+            label = _label(x + CELL / 2, y + CELL - 4, piece.name, size=7.2)
+            labels.append(f'<g data-label="{cell_key(cell)}">{label}</g>')
     return shadows, drawings, labels
 
 
@@ -218,18 +221,45 @@ def _token(character, cx, cy, radius, asleep=False):
     return face(cx, cy, radius, TOKEN_COLOURS[character.name], character.is_cat, asleep)
 
 
+def _token_drawing(character):
+    """A character's playing piece, drawn around the centre of its cell at (0, 0)."""
+    asleep = character.name == PUZZLE.victim
+    parts = [
+        f'<circle cx="2" cy="0" r="19" fill="{INK}" opacity="0.3"/>',
+        f'<circle cx="0" cy="-3" r="20.5" fill="#fff" stroke="{INK}" stroke-width="2"/>',
+        _token(character, 0, -2, 15.5, asleep),
+        _label(0, CELL / 2 - 5, character.name.upper(), size=8.2),
+    ]
+    if asleep:
+        parts.append(_label(20, -15, "Zzz", size=10, colour="#2a6fdb"))
+    return "".join(parts)
+
+
 def _tokens(positions):
     parts = []
     for character in CAST:
         x, y = _corner(positions[character.name])
-        cx, cy = x + CELL / 2, y + CELL / 2 - 3
-        asleep = character.name == PUZZLE.victim
-        parts.append(f'<circle cx="{cx + 2}" cy="{cy + 3}" r="19" fill="{INK}" opacity="0.3"/>')
-        parts.append(f'<circle cx="{cx}" cy="{cy}" r="20.5" fill="#fff" stroke="{INK}" stroke-width="2"/>')
-        parts.append(_token(character, cx, cy + 1, 15.5, asleep))
-        parts.append(_label(cx, y + CELL - 5, character.name.upper(), size=8.2))
-        if asleep:
-            parts.append(_label(cx + 20, cy - 12, "Zzz", size=10, colour="#2a6fdb"))
+        parts.append(
+            f'<g transform="translate({x + CELL / 2} {y + CELL / 2})">{_token_drawing(character)}</g>'
+        )
+    return parts
+
+
+def _token_defs():
+    pieces = "".join(
+        f'<g id="token-{escape(character.name)}">{_token_drawing(character)}</g>' for character in CAST
+    )
+    return f"<defs>{pieces}</defs>"
+
+
+def _click_targets():
+    parts = []
+    for cell in CELLS:
+        x, y = _corner(cell)
+        parts.append(
+            f'<rect class="cell" x="{x}" y="{y}" width="{CELL}" height="{CELL}" '
+            f'data-cell="{cell_key(cell)}" data-kind="{cell_kind(cell)}"/>'
+        )
     return parts
 
 
@@ -244,11 +274,16 @@ def _compass():
 
 
 def plan_svg(positions=None):
-    positions = positions or {}
-    shadows, drawings, labels = _furniture(occupied=set(positions.values()))
+    """The plan with everyone on it, or without positions the empty, clickable board."""
+    shadows, drawings, labels = _furniture(occupied=set((positions or {}).values()))
     wobbly = shadows + drawings + _walls()
-    tokens = _tokens(positions) if positions else []
-    crisp = labels + tokens + _room_labels() + [_compass()]
+    if positions:
+        pieces = _tokens(positions)
+        on_top = []
+    else:
+        pieces = [_token_defs(), '<g id="marks"></g>', '<g id="tokens"></g>']
+        on_top = _click_targets()
+    crisp = labels + pieces + _room_labels() + [_compass()] + on_top
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {PLAN} {PLAN}" '
         f'width="{PLAN}" height="{PLAN}" font-family="{COMIC_FONT}">'
@@ -276,10 +311,27 @@ def _statements():
     for character in CAST:
         clue = clue_of.get(character.name, f"{character.name} was found motionless. No statement.")
         cards.append(
-            f'<div class="statement">{_portrait(character)}'
+            f'<div class="statement" data-name="{escape(character.name)}">{_portrait(character)}'
             f'<div class="bubble">{escape(clue)}</div></div>'
         )
     return "".join(cards)
+
+
+def _tray():
+    picks = "".join(
+        f'<button type="button" class="pick" data-name="{escape(character.name)}">'
+        f"{_portrait(character)}<span>{escape(character.name)}</span></button>"
+        for character in CAST
+    )
+    return (
+        '<div class="game">'
+        f'<div class="tray">{picks}</div>'
+        '<div class="controls">'
+        '<p id="message" class="panel" aria-live="polite"></p>'
+        '<button type="button" id="check" class="action">Check</button>'
+        '<button type="button" class="action start-over">Start over</button>'
+        "</div></div>"
+    )
 
 
 def _legend():
@@ -314,7 +366,7 @@ STYLE = f"""
 * {{ box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
 body {{ font-family: {COMIC_FONT}; color: {INK}; margin: 0; font-size: 11.5px; line-height: 1.32; }}
 .page {{ width: 190mm; margin: 0 auto; page-break-after: always; }}
-.page:last-child {{ page-break-after: auto; }}
+.page:last-of-type {{ page-break-after: auto; }}
 .panel {{ border: 3px solid {INK}; border-radius: 4px; box-shadow: 4px 5px 0 {INK}; }}
 .banner {{ display: flex; align-items: center; gap: 14px; padding: 8px 14px; margin-bottom: 10px;
   background-color: #ffd23f;
@@ -347,7 +399,56 @@ li {{ margin-bottom: 2px; }}
   background: #fff; border-left: 2px solid {INK}; border-bottom: 2px solid {INK};
   transform: translateY(-50%) rotate(45deg); }}
 .reveal {{ background: #fffbe6; padding: 10px 14px; margin-top: 12px; font-size: 14px; }}
-@media screen {{ body {{ background: #cfd3d6; }} .page {{ background: #fff; padding: 9mm; width: 210mm; margin: 8mm auto; }} }}
+.plan svg {{ max-width: 100%; height: auto; }}
+.cell {{ fill: transparent; }}
+.cross {{ stroke: #c62828; stroke-width: 4; stroke-linecap: round; fill: none; opacity: 0.8; }}
+.clash {{ fill: none; stroke: #e03c31; stroke-width: 3.5; stroke-dasharray: 6 4; }}
+.game {{ display: none; }}
+@media print {{
+  #tokens, #marks {{ display: none; }}
+  [data-label] {{ visibility: visible !important; }}
+  .statement.struck {{ opacity: 1; text-decoration: none; }}
+}}
+@media screen {{
+  body {{ background: #cfd3d6; font-size: 12.5px; }}
+  .page {{ background: #fff; padding: 9mm; width: min(210mm, 100%); margin: 8mm auto; }}
+  .solution {{ display: none; }}
+  body.solved .solution {{ display: block; }}
+  .game {{ display: block; margin-bottom: 9px; }}
+  .tray {{ display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-bottom: 9px; }}
+  .pick, .action {{ font: inherit; font-weight: 700; color: {INK}; background: #fff; cursor: pointer;
+    border: 2px solid {INK}; border-radius: 12px; box-shadow: 2px 3px 0 {INK}; }}
+  .pick {{ display: flex; flex-direction: column; align-items: center; padding: 3px 7px 1px; font-size: 11px;
+    transition: transform 0.1s; }}
+  .pick:hover, .action:hover {{ transform: translateY(-2px); }}
+  .pick.placed {{ opacity: 0.45; }}
+  .pick.selected {{ background: #ffd23f; opacity: 1; transform: translateY(-4px) rotate(-4deg); }}
+  body.accusing .pick {{ opacity: 1; background: #ffe1de; animation: wiggle 0.6s ease-in-out infinite alternate; }}
+  .controls {{ display: flex; align-items: stretch; gap: 9px; }}
+  #message {{ flex: 1; margin: 0; padding: 6px 10px; background: #fffbe6; font-size: 13px; }}
+  .action {{ padding: 4px 14px; font-size: 13px; }}
+  #check {{ background: #7fc8a9; }}
+  body.solved #check {{ display: none; }}
+  .cell {{ cursor: pointer; }}
+  .cell:hover {{ fill: rgba(255, 255, 255, 0.4); }}
+  body.solved .cell {{ cursor: default; }}
+  .statement {{ cursor: pointer; }}
+  .statement.struck {{ opacity: 0.4; text-decoration: line-through; }}
+}}
+@media screen and (min-width: 1180px) {{
+  .play {{ width: 1160px; display: grid; grid-template-columns: 600px 1fr; column-gap: 18px; align-items: start;
+    grid-template-areas: "banner banner" "caption caption" "game side" "plan side" "legend side"; }}
+  .play .banner {{ grid-area: banner; }}
+  .play .caption {{ grid-area: caption; }}
+  .play .game {{ grid-area: game; }}
+  .play .plan {{ grid-area: plan; }}
+  .play .legend {{ grid-area: legend; gap: 14px; }}
+  .play .columns {{ grid-area: side; grid-template-columns: 1fr; }}
+  .play .statements {{ grid-template-columns: 1fr; order: -1; font-size: 13.5px; gap: 7px; }}
+  .play .rules {{ font-size: 12px; }}
+  .play .statement:first-child {{ grid-column: auto; }}
+}}
+@keyframes wiggle {{ from {{ transform: rotate(-3deg); }} to {{ transform: rotate(3deg); }} }}
 """
 
 
@@ -370,21 +471,25 @@ def document(positions):
 <style>{STYLE}</style>
 </head>
 <body>
-<section class="page">
+<section class="page play">
 {_banner(TITLE, "WHO<br>DID IT?!")}
 <p class="caption panel">{escape(INTRO)}</p>
-<div class="plan panel">{plan_svg()}</div>
+{_tray()}
+<div class="plan panel" id="play-plan">{plan_svg()}</div>
 {_legend()}
 <div class="columns">
 <div class="rules panel"><h3>The rules</h3><ol>{rules}</ol></div>
 <div class="statements">{_statements()}</div>
 </div>
 </section>
-<section class="page">
+<section class="page solution" id="solution">
 {_banner("Case closed!", "NOT A<br>MURDER!")}
 <div class="plan panel">{plan_svg(positions)}</div>
 <p class="reveal panel">{escape(_reveal(positions))}</p>
+<div class="game"><div class="controls"><button type="button" class="action start-over">Play again</button></div></div>
 </section>
+<script id="game-data" type="application/json">{json.dumps(game_data(positions))}</script>
+<script>{game_script()}</script>
 </body>
 </html>
 """

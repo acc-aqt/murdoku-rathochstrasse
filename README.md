@@ -1,19 +1,26 @@
 # Murdoku at Rathochstraße
 
 A Murdoku logic puzzle set in the flat: nine characters on a 9×9 plan, one per row and column.
-Page 1 of the output is the puzzle, page 2 the solution and the reveal.
 
-Needs Python 3.12 or newer, nothing else.
+The output is one HTML file. In a browser it is a game: pick a character, click a square,
+press Check, then accuse the culprit. The solution stays hidden until the case is solved.
+Printed, it is two A4 pages: the puzzle, then the solution and the reveal.
+
+Building needs Python 3.12 or newer, nothing else. Node is only needed for the game-logic tests.
 
 ```sh
-python3 -m murdoku          # writes out/murdoku.html; print it to A4 PDF from a browser
-python3 -m unittest         # checks the clues give exactly one solution
+python3 -m murdoku          # writes out/murdoku.html; open it in a browser to play
+python3 -m unittest         # checks the clues give exactly one solution, and the game data
+node --test tests/          # checks the rules of the game board
 ```
 
 - `murdoku/grid.py`: the rooms, furniture, doors and windows.
 - `murdoku/puzzle.py`: the cast, the clues and the texts.
 - `murdoku/solver.py`: finds every placement that fits the rules and clues.
-- `murdoku/render.py`: draws the page.
+- `murdoku/render.py`, `murdoku/art.py`: draw the page and the comic artwork.
+- `murdoku/game.py`: the board data the page needs to be playable.
+- `murdoku/game_logic.js`, `murdoku/game_ui.js`: the game itself, inlined into the page.
 
-The solution is not stored anywhere. The solver works it out each time the page is built,
-and the build stops if the clues allow more or fewer than one solution.
+The solution is not stored in the source. The solver works it out each time the page is built,
+and the build stops if the clues allow more or fewer than one solution. In the page it is
+base64-encoded, which keeps it from being read at a glance, not from anyone who looks for it.

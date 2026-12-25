@@ -1,0 +1,45 @@
+"""What the page needs to be playable: the board data and the scripts."""
+
+import base64
+import hashlib
+import json
+from pathlib import Path
+
+from murdoku.grid import BLOCKED, CAT_SPOT, FURNITURE, SEAT
+from murdoku.puzzle import CAST, PUZZLE
+from murdoku.solver import culprit
+
+SCRIPTS = ("game_logic.js", "game_ui.js")
+KINDS = {SEAT: "seat", CAT_SPOT: "cat", BLOCKED: "blocked"}
+
+
+def cell_key(cell):
+    return f"{cell[0]}-{cell[1]}"
+
+
+def cell_kind(cell):
+    piece = FURNITURE.get(cell)
+    return KINDS[piece.kind] if piece else "floor"
+
+
+def game_data(positions):
+    """The cast in the open, and the solution encoded so it cannot be read at a glance.
+
+    puzzleId changes with the solution, so a saved game never outlives its puzzle.
+    """
+    secret = {
+        "solution": {name: cell_key(cell) for name, cell in positions.items()},
+        "culprit": culprit(PUZZLE, positions),
+    }
+    encoded = json.dumps(secret).encode()
+    return {
+        "puzzleId": hashlib.sha256(encoded).hexdigest()[:12],
+        "cast": [{"name": c.name, "isCat": c.is_cat} for c in CAST],
+        "victim": PUZZLE.victim,
+        "secret": base64.b64encode(encoded).decode(),
+    }
+
+
+def game_script():
+    folder = Path(__file__).parent
+    return "\n".join((folder / name).read_text(encoding="utf-8") for name in SCRIPTS)
