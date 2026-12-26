@@ -3,6 +3,8 @@
 Every furniture drawing gets the box it fills as (x, y, w, h) and returns SVG.
 """
 
+from math import cos, radians, sin
+
 INK = "#1b1b1b"
 STROKE = f'stroke="{INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"'
 THIN = f'stroke="{INK}" stroke-width="1.2" stroke-linecap="round" fill="none"'
@@ -276,49 +278,244 @@ def paw(cx, cy, scale=1.0):
     )
 
 
-def _person(cx, cy, r, colour):
-    return (
-        _circle(cx, cy, r, colour)
-        + _ellipse(cx, cy + r * 0.22, r * 0.72, r * 0.68, "#ffd9b8")
-        + f'<path d="M{cx - r * 0.75:.1f} {cy - r * 0.1:.1f} q{r * 0.75:.1f} -{r * 0.7:.1f} {r * 1.5:.1f} 0 '
-        f'q-{r * 0.75:.1f} -{r * 1.5:.1f} -{r * 1.5:.1f} 0 z" fill="{colour}"/>'
-        + _dot(cx - r * 0.28, cy + r * 0.15, r * 0.09)
-        + _dot(cx + r * 0.28, cy + r * 0.15, r * 0.09)
-        + _stroke(f"M{cx - r * 0.25:.1f} {cy + r * 0.48:.1f} q{r * 0.25:.1f} {r * 0.25:.1f} {r * 0.5:.1f} 0")
+U_STROKE = f'stroke="{INK}" stroke-width="0.13" stroke-linejoin="round" stroke-linecap="round"'
+U_THIN = 'stroke-width="0.08" stroke-linecap="round" stroke-linejoin="round" fill="none"'
+
+SKIN = "#f4cdaa"
+TEETH = (
+    f'<path d="M-0.22 0.42 Q0 0.48 0.22 0.42 Q0 0.68 -0.22 0.42 z" fill="#fff" '
+    f'stroke="{INK}" stroke-width="0.06" stroke-linejoin="round"/>'
+)
+NOSE = f'<path d="M-0.05 0.24 q0.05 0.05 0.1 0" stroke="{INK}" {U_THIN}/>'
+
+
+def _unit(cx, cy, r, body):
+    """Places a drawing made for a head of radius 1 around (0, 0)."""
+    return f'<g transform="translate({cx:.1f} {cy:.1f}) scale({r:.2f})">{body}</g>'
+
+
+def _backdrop(colour):
+    return f'<circle r="1" fill="{colour}" {U_STROKE}/>'
+
+
+def _shoulders(shirt):
+    return f'<path d="M-0.6 0.8 Q0 0.5 0.6 0.8 A1 1 0 0 1 -0.6 0.8 z" fill="{shirt}" {U_STROKE}/>'
+
+
+def _eyes(colour):
+    return "".join(
+        f'<circle cx="{s * 0.26}" cy="-0.04" r="0.085" fill="{colour}"/>'
+        f'<circle cx="{s * 0.26 + 0.03}" cy="-0.07" r="0.028" fill="#fff"/>'
+        for s in (-1, 1)
     )
 
 
-def _cat(cx, cy, r, colour, asleep):
-    ears = "".join(
-        f'<path d="M{cx + side * r * 0.95:.1f} {cy - r * 0.25:.1f} L{cx + side * r * 0.85:.1f} {cy - r * 1.25:.1f} '
-        f'L{cx + side * r * 0.15:.1f} {cy - r * 0.85:.1f} z" fill="{colour}" {STROKE}/>'
+def _brows(colour, width=0.07):
+    return "".join(
+        f'<path d="M{s * 0.14} -0.22 Q{s * 0.27} -0.31 {s * 0.4} -0.22" stroke="{colour}" '
+        f'stroke-width="{width}" stroke-linecap="round" fill="none"/>'
+        for s in (-1, 1)
+    )
+
+
+def _bearded_head(colour, shirt, beard, rx=0.6):
+    """Backdrop, shoulders, ears and a head, rx wide, whose jaw and upper lip are covered in stubble."""
+    return (
+        _backdrop(colour)
+        + _shoulders(shirt)
+        + "".join(f'<circle cx="{side * rx}" cy="0.1" r="0.11" fill="{SKIN}" {U_STROKE}/>' for side in (-1, 1))
+        + f'<ellipse cy="0.08" rx="{rx}" ry="0.66" fill="{beard}"/>'
+        + f'<path d="M{-rx} 0.08 A{rx} 0.66 0 0 1 {rx} 0.08 Q{rx * 0.83:.2f} 0.36 {rx * 0.47:.2f} 0.35 '
+        f'Q0 0.3 {-rx * 0.47:.2f} 0.35 Q{-rx * 0.83:.2f} 0.36 {-rx} 0.08 z" fill="{SKIN}"/>'
+        + f'<ellipse cy="0.08" rx="{rx}" ry="0.66" fill="none" {U_STROKE}/>'
+    )
+
+
+def _alex(colour):
+    return (
+        _bearded_head(colour, shirt="#fff", beard="#b58c66")
+        + f'<path d="M-0.61 0 Q-0.74 -0.55 -0.4 -0.84 Q0.1 -1.08 0.56 -0.78 Q0.8 -0.5 0.61 0 '
+        f'Q0.57 -0.3 0.42 -0.42 Q0 -0.3 -0.42 -0.46 Q-0.56 -0.3 -0.61 0 z" fill="#94693c" {U_STROKE}/>'
+        + f'<path d="M-0.34 -0.7 Q0.05 -0.9 0.42 -0.66" stroke="#6a4622" {U_THIN}/>'
+        + _brows("#6a4622")
+        + _eyes("#4a6f8a")
+        + NOSE
+        + TEETH
+    )
+
+
+def _ole(colour):
+    dark = "#3b2f2a"
+    return (
+        _bearded_head(colour, shirt="#3a4256", beard="#94735d", rx=0.5)
+        + f'<path d="M-0.3 -0.42 Q-0.15 -0.52 0 -0.52" stroke="#fff" opacity="0.8" {U_THIN}/>'
+        + _brows(dark, 0.08)
+        + _eyes(dark)
+        + NOSE
+        + f'<path d="M-0.18 0.46 q0.18 0.12 0.36 0" stroke="{INK}" {U_THIN}/>'
+    )
+
+
+def _matthias(colour):
+    hair = "#6b4a32"
+    return (
+        _bearded_head(colour, shirt="#cfe0f2", beard="#bd987b")
+        + f'<path d="M-0.3 0.68 L0 0.95 L0.3 0.68" stroke="{INK}" {U_THIN}/>'
+        + f'<path d="M-0.61 -0.02 Q-0.7 -0.52 -0.4 -0.72 Q0 -0.88 0.4 -0.72 Q0.7 -0.52 0.61 -0.02 '
+        f'Q0.55 -0.4 0.3 -0.5 Q0 -0.4 -0.3 -0.5 Q-0.55 -0.4 -0.61 -0.02 z" fill="{hair}" {U_STROKE}/>'
+        + _brows(hair)
+        + _eyes("#2f5f9e")
+        + NOSE
+        + TEETH
+    )
+
+
+def _simon(colour):
+    return (
+        _bearded_head(colour, shirt="#2f3a4d", beard="#d6b497")
+        + '<path d="M-0.6 -0.05 Q-0.66 -0.66 0 -0.66 Q0.66 -0.66 0.6 -0.05 Q0.56 -0.25 0.46 -0.36 '
+        f'Q0.36 -0.52 0.2 -0.46 Q0 -0.42 -0.2 -0.46 Q-0.36 -0.52 -0.46 -0.36 Q-0.56 -0.25 -0.6 -0.05 z" '
+        f'fill="#8c7460" {U_STROKE}/>'
+        + _brows("#6f5a4a")
+        + _eyes("#3d6a8f")
+        + NOSE
+        + TEETH
+    )
+
+
+def _long_hair_head(colour, hair, shade, part, shirt):
+    """Backdrop, shoulders and a head framed by hair that falls past the chin from a parting at x = part."""
+    front = "".join(
+        f'<path d="M{part} -0.5 Q{side * 0.42 + part / 2} -0.48 {side * 0.46} 0.05 L{side * 0.58} 0.05 '
+        f'Q{side * 0.6} -0.58 {part} -0.58 z" fill="{hair}"/>'
+        f'<path d="M{part} -0.5 Q{side * 0.42 + part / 2} -0.48 {side * 0.46} 0.05 '
+        f'M{side * 0.6} 0.1 Q{side * 0.66} 0.45 {side * 0.6} 0.72" stroke="{shade}" {U_THIN}/>'
         for side in (-1, 1)
     )
+    parting = f'<path d="M{part} -0.5 L{part * 1.1} -0.7" stroke="{shade}" {U_THIN}/>'
+    return (
+        _backdrop(colour)
+        + f'<path d="M0 -0.76 C-0.5 -0.79 -0.74 -0.4 -0.7 0.1 Q-0.74 0.5 -0.64 0.77 A1 1 0 0 0 0.64 0.77 '
+        f'Q0.74 0.5 0.7 0.1 C0.74 -0.4 0.5 -0.79 0 -0.76 z" fill="{hair}" {U_STROKE}/>'
+        + _shoulders(shirt)
+        + f'<ellipse cy="0.1" rx="0.5" ry="0.62" fill="{SKIN}" {U_STROKE}/>'
+        + front
+        + parting
+    )
+
+
+def _urska(colour):
+    return (
+        _long_hair_head(colour, hair="#cf9552", shade="#8f5f2a", part=0, shirt="#f1e36b")
+        + _brows("#8f5f2a")
+        + _eyes("#4a6f8a")
+        + NOSE
+        + TEETH
+        + f'<circle cx="0.2" cy="0.34" r="0.04" fill="#fff" stroke="{INK}" stroke-width="0.03"/>'
+    )
+
+
+def _sarah(colour):
+    return (
+        _long_hair_head(colour, hair="#cf6a2f", shade="#8a3d14", part=-0.2, shirt="#2b2b33")
+        + _brows("#b5733f")
+        + _eyes("#35524f")
+        + NOSE
+        + TEETH
+        + '<circle cx="0.47" cy="0.36" r="0.055" fill="#2b2326"/>'
+    )
+
+
+CURL_ANGLES = range(150, 400, 30)
+
+
+def _mina(colour):
+    hair = "#26262c"
+    curls = "".join(
+        f'<circle cx="{0.66 * cos(radians(angle)):.2f}" cy="{0.05 + 0.68 * sin(radians(angle)):.2f}" r="0.21" '
+        f'fill="{hair}" {U_STROKE}/>'
+        for angle in CURL_ANGLES
+    )
+    return (
+        _backdrop(colour)
+        + _shoulders("#fff")
+        + curls
+        + f'<ellipse cy="0.02" rx="0.68" ry="0.7" fill="{hair}"/>'
+        + f'<ellipse cy="0.1" rx="0.5" ry="0.62" fill="#ecc097" {U_STROKE}/>'
+        + f'<path d="M-0.52 0.02 Q-0.56 -0.6 0 -0.6 Q0.56 -0.6 0.52 0.02 Q0.45 -0.3 0.2 -0.42 '
+        f'Q-0.1 -0.36 -0.3 -0.3 Q-0.45 -0.25 -0.52 0.02 z" fill="{hair}"/>'
+        + '<path d="M-0.5 -0.55 q0.1 -0.12 0.2 0 M0.1 -0.72 q0.1 -0.12 0.2 0 M0.6 -0.2 q0.12 0.06 0.06 0.2 '
+        f'M-0.72 0.1 q-0.08 0.1 0.02 0.2" stroke="#6a6a76" {U_THIN}/>'
+        + _brows(hair)
+        + _eyes("#4a2c1c")
+        + NOSE
+        + TEETH
+    )
+
+
+PEOPLE = {
+    "Alex": _alex,
+    "Urska": _urska,
+    "Matthias": _matthias,
+    "Sarah": _sarah,
+    "Simon": _simon,
+    "Mina": _mina,
+    "Ole": _ole,
+}
+
+CAT_COATS = {
+    "Berlioz": {"fur": "#3a3d44", "ear": "#5b5560", "eye": "#e3b53c", "nose": "#6a6570", "line": "#9a9da6"},
+    "Manouche": {"fur": "#8f919d", "ear": "#c9a9a4", "eye": "#e39a2c", "nose": "#c98f8a", "line": INK},
+}
+
+TWO_FACE = (
+    '<path d="M0.03 -0.99 Q-0.1 -0.5 0.02 -0.1 Q0.1 0.3 -0.02 0.6 L0 1 A1 1 0 0 0 0.03 -0.99 z" fill="#e6c6a6"/>'
+    '<ellipse cx="-0.62" cy="0.3" rx="0.16" ry="0.22" fill="#d8ab8d"/>'
+    f'<circle r="1" fill="none" {U_STROKE}/>'
+)
+
+
+def _cat(name, asleep):
+    """A Maine Coon: tall tufted ears and a shaggy ruff around the cheeks."""
+    coat = CAT_COATS[name]
+    fur, line = coat["fur"], coat["line"]
+    ears = "".join(
+        f'<path d="M{s * 0.8} -1.28 l{s * 0.07} -0.24" stroke="{INK}" {U_THIN}/>'
+        f'<path d="M{s * 0.96} -0.3 L{s * 0.8} -1.3 L{s * 0.12} -0.85 z" fill="{fur}" {U_STROKE}/>'
+        f'<path d="M{s * 0.8} -0.55 L{s * 0.75} -1.05 L{s * 0.4} -0.82 z" fill="{coat["ear"]}"/>'
+        for s in (-1, 1)
+    )
+    ruff = "".join(
+        f'<path d="M{s * 0.9} 0.1 L{s * 1.18} 0.44 L{s * 0.96} 0.5 L{s * 1.02} 0.86 L{s * 0.5} 0.86 z" '
+        f'fill="{fur}" {U_STROKE}/>'
+        for s in (-1, 1)
+    )
     if asleep:
-        eyes = _stroke(
-            f"M{cx - r * 0.55:.1f} {cy - r * 0.05:.1f} q{r * 0.2:.1f} {r * 0.2:.1f} {r * 0.4:.1f} 0 "
-            f"M{cx + r * 0.15:.1f} {cy - r * 0.05:.1f} q{r * 0.2:.1f} {r * 0.2:.1f} {r * 0.4:.1f} 0"
+        eyes = "".join(
+            f'<path d="M{s * 0.38 - 0.2} -0.08 q0.2 0.2 0.4 0" stroke="{line}" {U_THIN}/>' for s in (-1, 1)
         )
     else:
         eyes = "".join(
-            f'<ellipse cx="{cx + side * r * 0.35:.1f}" cy="{cy - r * 0.08:.1f}" rx="{r * 0.17:.1f}" '
-            f'ry="{r * 0.22:.1f}" fill="#d6ef5a" stroke="{INK}" stroke-width="1"/>'
-            + f'<ellipse cx="{cx + side * r * 0.35:.1f}" cy="{cy - r * 0.08:.1f}" rx="{r * 0.05:.1f}" '
-            f'ry="{r * 0.18:.1f}" fill="{INK}"/>'
-            for side in (-1, 1)
+            f'<ellipse cx="{s * 0.38}" cy="-0.1" rx="0.2" ry="0.2" fill="{coat["eye"]}" '
+            f'stroke="{INK}" stroke-width="0.06"/>'
+            f'<ellipse cx="{s * 0.38}" cy="-0.1" rx="0.08" ry="0.15" fill="{INK}"/>'
+            for s in (-1, 1)
         )
-    nose = (
-        f'<path d="M{cx - r * 0.12:.1f} {cy + r * 0.25:.1f} h{r * 0.24:.1f} l-{r * 0.12:.1f} {r * 0.14:.1f} z" '
-        f'fill="#f7a8b8" stroke="{INK}" stroke-width="0.8"/>'
+    muzzle = (
+        f'<path d="M-0.12 0.24 h0.24 l-0.12 0.14 z" fill="{coat["nose"]}" stroke="{INK}" '
+        'stroke-width="0.05" stroke-linejoin="round"/>'
+        f'<path d="M0 0.38 v0.1 M-0.18 0.46 q0.09 0.12 0.18 0.02 q0.09 0.1 0.18 -0.02" stroke="{line}" {U_THIN}/>'
     )
     whiskers = "".join(
-        f'<path d="M{cx + side * r * 0.3:.1f} {cy + r * 0.42:.1f} l{side * r * 0.75:.1f} {dy * r:.1f}" '
-        f'stroke="#fff" stroke-width="1" stroke-linecap="round"/>'
-        for side in (-1, 1)
+        f'<path d="M{s * 0.32} 0.44 l{s * 0.75} {dy}" stroke="#fff" stroke-width="0.065" stroke-linecap="round"/>'
+        for s in (-1, 1)
         for dy in (-0.12, 0.12)
     )
-    return ears + _circle(cx, cy, r, colour) + eyes + nose + whiskers
+    patches = TWO_FACE if name == "Manouche" else ""
+    return (
+        ears + ruff + f'<circle r="1" fill="{fur}" {U_STROKE}/>' + patches + eyes + muzzle + whiskers
+    )
 
 
-def face(cx, cy, r, colour, is_cat=False, asleep=False):
-    return _cat(cx, cy, r, colour, asleep) if is_cat else _person(cx, cy, r, colour)
+def face(name, cx, cy, r, colour, is_cat=False, asleep=False):
+    return _unit(cx, cy, r, _cat(name, asleep) if is_cat else PEOPLE[name](colour))

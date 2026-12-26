@@ -235,7 +235,7 @@ def _room_labels():
 
 
 def _token(character, cx, cy, radius, asleep=False):
-    return face(cx, cy, radius, TOKEN_COLOURS[character.name], character.is_cat, asleep)
+    return face(character.name, cx, cy, radius, TOKEN_COLOURS[character.name], character.is_cat, asleep)
 
 
 def _token_drawing(character):
