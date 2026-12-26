@@ -22,8 +22,8 @@ test("removing a character leaves the others", () => {
 });
 
 test("characters sharing a row or a column are in conflict", () => {
-  const placed = { Alex: "1-1", Ole: "1-5", Mina: "4-5", Sarah: "7-7" };
-  assert.deepEqual(logic.conflicts(placed).sort(), ["Alex", "Mina", "Ole"]);
+  const placed = { Alex: "1-1", Ole: "1-5", Brin: "4-5", Sarah: "7-7" };
+  assert.deepEqual(logic.conflicts(placed).sort(), ["Alex", "Brin", "Ole"]);
 });
 
 test("the case is solved only when everyone is placed correctly", () => {

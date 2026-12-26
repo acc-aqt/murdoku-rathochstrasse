@@ -35,13 +35,13 @@ SLOVENIAN = {
         "Alex je bil v sobi s komodo, severneje od Urške."
     ),
     "Urška was in a room with a sideboard.": "Urška je bila v sobi s komodo.",
-    "Berlioz was beside the bookshelf, further south than Mina.": (
-        "Berlioz je bil ob knjižni polici, južneje od Mine."
+    "Berlioz was beside the bookshelf, further south than Brin.": (
+        "Berlioz je bil ob knjižni polici, južneje od Brina."
     ),
     "Mathias was in the room with the Lego.": "Mathias je bil v sobi z lego kockami.",
     "Sarah was sitting on a dining chair.": "Sarah je sedela na jedilnem stolu.",
-    "Simon was beside a wardrobe.": "Simon je bil ob omari.",
-    "Mina was in a room with a cat.": "Mina je bila v sobi z mačko.",
+    "Žana was beside a wardrobe.": "Žana je bila ob omari.",
+    "Brin was in a room with a cat.": "Brin je bil v sobi z mačko.",
     "Ole was sitting on a toilet.": "Ole je sedel na stranišču.",
     "{name} was found motionless. No statement.": "{name} leži negibno. Brez izjave.",
     # The reveal, in the present tense so that it fits whoever the culprit turns out to be

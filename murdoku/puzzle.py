@@ -28,8 +28,8 @@ CAST = (
     Character("Manouche", "Mn", is_cat=True),
     Character("Mathias", "Mt"),
     Character("Sarah", "Sa"),
-    Character("Simon", "Si"),
-    Character("Mina", "Mi"),
+    Character("Žana", "Ža"),
+    Character("Brin", "Br"),
     Character("Ole", "Ol"),
 )
 
@@ -52,10 +52,10 @@ CLUES = (
     ),
     Clue(
         "Berlioz",
-        "Berlioz was beside the bookshelf, further south than Mina.",
+        "Berlioz was beside the bookshelf, further south than Brin.",
         cell_ok=beside("Bookshelf"),
-        check=south_of("Berlioz", "Mina"),
-        needs=("Mina",),
+        check=south_of("Berlioz", "Brin"),
+        needs=("Brin",),
     ),
     Clue(
         "Mathias",
@@ -63,11 +63,11 @@ CLUES = (
         cell_ok=in_room_with("Lego"),
     ),
     Clue("Sarah", "Sarah was sitting on a dining chair.", cell_ok=on("Dining chair")),
-    Clue("Simon", "Simon was beside a wardrobe.", cell_ok=beside("Wardrobe")),
+    Clue("Žana", "Žana was beside a wardrobe.", cell_ok=beside("Wardrobe")),
     Clue(
-        "Mina",
-        "Mina was in a room with a cat.",
-        check=shares_room_with_any("Mina", CATS),
+        "Brin",
+        "Brin was in a room with a cat.",
+        check=shares_room_with_any("Brin", CATS),
         needs=CATS,
     ),
     Clue("Ole", "Ole was sitting on a toilet.", cell_ok=on("Toilet")),

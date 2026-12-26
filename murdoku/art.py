@@ -3,8 +3,6 @@
 Every furniture drawing gets the box it fills as (x, y, w, h) and returns SVG.
 """
 
-from math import cos, radians, sin
-
 INK = "#1b1b1b"
 STROKE = f'stroke="{INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"'
 THIN = f'stroke="{INK}" stroke-width="1.2" stroke-linecap="round" fill="none"'
@@ -318,13 +316,13 @@ def _brows(colour, width=0.07):
     )
 
 
-def _bearded_head(colour, shirt, beard, rx=0.6):
-    """Backdrop, shoulders, ears and a head, rx wide, whose jaw and upper lip are covered in stubble."""
+def _head(colour, shirt, jaw, rx=0.6):
+    """Backdrop, shoulders, ears and a head, rx wide. jaw colours the jaw and upper lip: stubble, or skin."""
     return (
         _backdrop(colour)
         + _shoulders(shirt)
         + "".join(f'<circle cx="{side * rx}" cy="0.1" r="0.11" fill="{SKIN}" {U_STROKE}/>' for side in (-1, 1))
-        + f'<ellipse cy="0.08" rx="{rx}" ry="0.66" fill="{beard}"/>'
+        + f'<ellipse cy="0.08" rx="{rx}" ry="0.66" fill="{jaw}"/>'
         + f'<path d="M{-rx} 0.08 A{rx} 0.66 0 0 1 {rx} 0.08 Q{rx * 0.83:.2f} 0.36 {rx * 0.47:.2f} 0.35 '
         f'Q0 0.3 {-rx * 0.47:.2f} 0.35 Q{-rx * 0.83:.2f} 0.36 {-rx} 0.08 z" fill="{SKIN}"/>'
         + f'<ellipse cy="0.08" rx="{rx}" ry="0.66" fill="none" {U_STROKE}/>'
@@ -333,7 +331,7 @@ def _bearded_head(colour, shirt, beard, rx=0.6):
 
 def _alex(colour):
     return (
-        _bearded_head(colour, shirt="#fff", beard="#b58c66")
+        _head(colour, shirt="#fff", jaw="#b58c66")
         + f'<path d="M-0.61 0 Q-0.74 -0.55 -0.4 -0.84 Q0.1 -1.08 0.56 -0.78 Q0.8 -0.5 0.61 0 '
         f'Q0.57 -0.3 0.42 -0.42 Q0 -0.3 -0.42 -0.46 Q-0.56 -0.3 -0.61 0 z" fill="#94693c" {U_STROKE}/>'
         + f'<path d="M-0.34 -0.7 Q0.05 -0.9 0.42 -0.66" stroke="#6a4622" {U_THIN}/>'
@@ -347,7 +345,7 @@ def _alex(colour):
 def _ole(colour):
     dark = "#3b2f2a"
     return (
-        _bearded_head(colour, shirt="#3a4256", beard="#94735d", rx=0.5)
+        _head(colour, shirt="#3a4256", jaw="#94735d", rx=0.5)
         + f'<path d="M-0.3 -0.42 Q-0.15 -0.52 0 -0.52" stroke="#fff" opacity="0.8" {U_THIN}/>'
         + _brows(dark, 0.08)
         + _eyes(dark)
@@ -359,25 +357,12 @@ def _ole(colour):
 def _mathias(colour):
     hair = "#6b4a32"
     return (
-        _bearded_head(colour, shirt="#cfe0f2", beard="#bd987b")
+        _head(colour, shirt="#cfe0f2", jaw="#bd987b")
         + f'<path d="M-0.3 0.68 L0 0.95 L0.3 0.68" stroke="{INK}" {U_THIN}/>'
         + f'<path d="M-0.61 -0.02 Q-0.7 -0.52 -0.4 -0.72 Q0 -0.88 0.4 -0.72 Q0.7 -0.52 0.61 -0.02 '
         f'Q0.55 -0.4 0.3 -0.5 Q0 -0.4 -0.3 -0.5 Q-0.55 -0.4 -0.61 -0.02 z" fill="{hair}" {U_STROKE}/>'
         + _brows(hair)
         + _eyes("#2f5f9e")
-        + NOSE
-        + TEETH
-    )
-
-
-def _simon(colour):
-    return (
-        _bearded_head(colour, shirt="#2f3a4d", beard="#d6b497")
-        + '<path d="M-0.6 -0.05 Q-0.66 -0.66 0 -0.66 Q0.66 -0.66 0.6 -0.05 Q0.56 -0.25 0.46 -0.36 '
-        f'Q0.36 -0.52 0.2 -0.46 Q0 -0.42 -0.2 -0.46 Q-0.36 -0.52 -0.46 -0.36 Q-0.56 -0.25 -0.6 -0.05 z" '
-        f'fill="#8c7460" {U_STROKE}/>'
-        + _brows("#6f5a4a")
-        + _eyes("#3d6a8f")
         + NOSE
         + TEETH
     )
@@ -426,28 +411,31 @@ def _sarah(colour):
     )
 
 
-CURL_ANGLES = range(150, 400, 30)
-
-
-def _mina(colour):
-    hair = "#26262c"
-    curls = "".join(
-        f'<circle cx="{0.66 * cos(radians(angle)):.2f}" cy="{0.05 + 0.68 * sin(radians(angle)):.2f}" r="0.21" '
-        f'fill="{hair}" {U_STROKE}/>'
-        for angle in CURL_ANGLES
+def _zana(colour):
+    hair, shade, navy = "#8a5a3a", "#5c3a22", "#27304a"
+    sunglasses = "".join(
+        f'<ellipse cx="{side * 0.2}" cy="-0.66" rx="0.16" ry="0.09" fill="#3f6b4f" stroke="{INK}" stroke-width="0.06"/>'
+        for side in (-1, 1)
     )
     return (
-        _backdrop(colour)
-        + _shoulders("#fff")
-        + curls
-        + f'<ellipse cy="0.02" rx="0.68" ry="0.7" fill="{hair}"/>'
-        + f'<ellipse cy="0.1" rx="0.5" ry="0.62" fill="#ecc097" {U_STROKE}/>'
-        + f'<path d="M-0.52 0.02 Q-0.56 -0.6 0 -0.6 Q0.56 -0.6 0.52 0.02 Q0.45 -0.3 0.2 -0.42 '
-        f'Q-0.1 -0.36 -0.3 -0.3 Q-0.45 -0.25 -0.52 0.02 z" fill="{hair}"/>'
-        + '<path d="M-0.5 -0.55 q0.1 -0.12 0.2 0 M0.1 -0.72 q0.1 -0.12 0.2 0 M0.6 -0.2 q0.12 0.06 0.06 0.2 '
-        f'M-0.72 0.1 q-0.08 0.1 0.02 0.2" stroke="#6a6a76" {U_THIN}/>'
+        _long_hair_head(colour, hair=hair, shade=shade, part=0, shirt="#fff")
+        + f'<path d="M-0.36 0.8 Q0 0.69 0.36 0.8 M-0.3 0.91 Q0 0.82 0.3 0.91" stroke="{navy}" {U_THIN}/>'
+        + sunglasses
+        + _brows(shade)
+        + _eyes("#5a4030")
+        + NOSE
+        + TEETH
+    )
+
+
+def _brin(colour):
+    hair = "#7a5536"
+    return (
+        _head(colour, shirt="#232a3d", jaw=SKIN, rx=0.55)
+        + '<path d="M-0.56 -0.02 Q-0.66 -0.6 -0.3 -0.76 Q0.05 -0.9 0.4 -0.74 Q0.68 -0.55 0.56 -0.02 '
+        f'Q0.52 -0.25 0.42 -0.34 Q0.1 -0.22 -0.44 -0.36 Q-0.52 -0.25 -0.56 -0.02 z" fill="{hair}" {U_STROKE}/>'
         + _brows(hair)
-        + _eyes("#4a2c1c")
+        + _eyes("#5a4030")
         + NOSE
         + TEETH
     )
@@ -458,8 +446,8 @@ PEOPLE = {
     "Urška": _urska,
     "Mathias": _mathias,
     "Sarah": _sarah,
-    "Simon": _simon,
-    "Mina": _mina,
+    "Žana": _zana,
+    "Brin": _brin,
     "Ole": _ole,
 }
 

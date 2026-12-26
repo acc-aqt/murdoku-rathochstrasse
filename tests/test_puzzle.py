@@ -50,7 +50,7 @@ class PuzzleTest(unittest.TestCase):
     def test_the_two_given_clues_are_word_for_word(self):
         texts = {clue.text for clue in CLUES}
         self.assertIn("Mathias was in the room with the Lego.", texts)
-        self.assertIn("Mina was in a room with a cat.", texts)
+        self.assertIn("Brin was in a room with a cat.", texts)
 
     def test_every_clue_is_needed(self):
         for clue in CLUES:

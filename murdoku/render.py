@@ -59,8 +59,8 @@ TOKEN_COLOURS = {
     "Manouche": "#e08a2e",
     "Mathias": "#2f9e5f",
     "Sarah": "#8a56c9",
-    "Simon": "#d9432f",
-    "Mina": "#12a3a3",
+    "Žana": "#d9432f",
+    "Brin": "#12a3a3",
     "Ole": "#b39a12",
 }
 
