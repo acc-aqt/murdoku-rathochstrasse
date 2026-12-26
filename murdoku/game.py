@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 
 from murdoku.grid import BLOCKED, CAT_SPOT, FURNITURE, SEAT
-from murdoku.puzzle import CAST, PUZZLE
+from murdoku.puzzle import CAST, PUZZLE, TITLE
+from murdoku.slovenian import SLOVENIAN
 from murdoku.solver import culprit
 
 SCRIPTS = ("game_logic.js", "game_ui.js")
@@ -34,6 +35,7 @@ def game_data(positions):
     encoded = json.dumps(secret).encode()
     return {
         "puzzleId": hashlib.sha256(encoded).hexdigest()[:12],
+        "title": {"en": TITLE, "sl": SLOVENIAN[TITLE]},
         "cast": [{"name": c.name, "isCat": c.is_cat} for c in CAST],
         "victim": PUZZLE.victim,
         "secret": base64.b64encode(encoded).decode(),

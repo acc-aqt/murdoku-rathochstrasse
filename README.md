@@ -16,6 +16,7 @@ node --test tests/game_logic.test.js   # checks the rules of the game board
 
 - `murdoku/grid.py`: the rooms, furniture, doors and windows.
 - `murdoku/puzzle.py`: the cast, the clues and the texts.
+- `murdoku/slovenian.py`: the Slovenian for every English text; the page carries both and a toggle.
 - `murdoku/solver.py`: finds every placement that fits the rules and clues.
 - `murdoku/render.py`, `murdoku/art.py`: draw the page and the comic artwork.
 - `murdoku/game.py`: the board data the page needs to be playable.

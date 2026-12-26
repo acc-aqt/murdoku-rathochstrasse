@@ -1,9 +1,54 @@
 // Makes the printed plan playable: pick a character, click a square.
 (() => {
   const SVG = "http://www.w3.org/2000/svg";
-  const WELCOME =
-    "Pick a character above, then click a square. Turn on Notes to mark every square a character could be on.";
   const NOTE_STEP = 17;
+  const LANGUAGE_KEY = "murdoku-language";
+  const MESSAGES = {
+    en: {
+      welcome:
+        "Pick a character above, then click a square. Turn on Notes to mark every square a character could be on.",
+      blocked: "Nobody can be there.",
+      catsOnly: "Only a cat fits there.",
+      keepNoting: "Keep clicking: mark every square {name} could be on.",
+      allPlaced: "Everyone is on the plan. Press Check!",
+      placedCount: "{count} of {total} placed.",
+      pickedUp: "Picked up {name}. Click a square to put {name} down.",
+      victim: "{name} is the one lying there! Who was alone with {name}?",
+      culprit: "Yes, it was {name}! Case closed. Read on below.",
+      alibi: "{name} has an alibi: {name} was not alone in a room with {victim}. Try again.",
+      wherePlace: "Where was {name}? Click a square.",
+      whereNote: "Where could {name} be? Click every possible square.",
+      notesOn: "Notes on: pick a character, then click every square they could be on.",
+      placeFirst: "{count} of {total} placed. Put everyone on the plan first.",
+      clash: "Some characters share a row or a column. Look for the red rings.",
+      accuse: "Everyone is where they really were! So who did it? Click the culprit above.",
+      notQuite: "Not quite: a statement does not hold yet, or nobody was alone in a room with {victim}.",
+      confirmClear: "Clear the whole plan and start over?",
+      closed: "Case closed. Scroll down for the solution.",
+    },
+    sl: {
+      welcome:
+        "Zgoraj izberi lik, nato klikni polje. Vklopi Zapiske in označi vsa polja, kjer bi lik lahko bil.",
+      blocked: "Tam ne more biti nihče.",
+      catsOnly: "Tja lahko samo mačka.",
+      keepNoting: "{name}: klikaj naprej in označi vsa možna polja.",
+      allPlaced: "Vsi so na tlorisu. Pritisni Preveri!",
+      placedCount: "Postavljenih: {count} od {total}.",
+      pickedUp: "{name} je spet v roki. Klikni polje za novo mesto.",
+      victim: "{name} je vendar žrtev! Kdo je bil z njo sam v sobi?",
+      culprit: "Tako je, krivec je {name}! Primer je rešen. Beri naprej spodaj.",
+      alibi: "{name} ima alibi: sam v sobi z {victim} je bil nekdo drug. Poskusi znova.",
+      wherePlace: "{name}: klikni polje, kamor sodi.",
+      whereNote: "{name}: klikni vsa možna polja.",
+      notesOn: "Zapiski so vklopljeni: izberi lik, nato klikni vsa polja, kjer bi lahko bil.",
+      placeFirst: "Postavljenih: {count} od {total}. Najprej postavi vse na tloris.",
+      clash: "Nekateri liki so v isti vrstici ali stolpcu. Poišči rdeče kroge.",
+      accuse: "Vsi so tam, kjer so res bili! Kdo je torej krivec? Klikni ga zgoraj.",
+      notQuite: "Ne še: ena od izjav še ne drži ali pa nihče ni bil sam v sobi z {victim}.",
+      confirmClear: "Počistim ves tloris in začnem znova?",
+      closed: "Primer je rešen. Spodaj je rešitev.",
+    },
+  };
 
   const data = JSON.parse(document.getElementById("game-data").textContent);
   const secret = JSON.parse(atob(data.secret));
@@ -22,6 +67,23 @@
   let selected = null;
   let accusing = false;
   let noting = false;
+  let language = startingLanguage();
+  let said = ["welcome", {}];
+
+  function startingLanguage() {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(LANGUAGE_KEY);
+    } catch {
+      // Without storage the language follows the browser.
+    }
+    if (saved in MESSAGES) return saved;
+    return navigator.language.startsWith("sl") ? "sl" : "en";
+  }
+
+  function text(key, values = {}) {
+    return MESSAGES[language][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+  }
 
   function freshState() {
     return { placed: {}, notes: {}, marks: [], struck: [], solved: false };
@@ -60,8 +122,28 @@
     }
   }
 
-  function say(text) {
-    message.textContent = text;
+  function say(key, values = {}) {
+    said = [key, values];
+    message.textContent = text(key, values);
+  }
+
+  function showLanguage() {
+    document.documentElement.lang = language;
+    document.title = data.title[language];
+    document.querySelectorAll(".language").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.language === language));
+    });
+    say(...said);
+  }
+
+  function chooseLanguage(chosen) {
+    language = chosen;
+    try {
+      localStorage.setItem(LANGUAGE_KEY, language);
+    } catch {
+      // Without storage the choice lasts until the page is reloaded.
+    }
+    showLanguage();
   }
 
   function centre(cell) {
@@ -144,12 +226,12 @@
     const occupant = Object.keys(state.placed).find((name) => state.placed[name] === cell);
     if (selected) {
       if (!MurdokuLogic.canStand(kind, isCat[selected])) {
-        say(kind === "blocked" ? "Nobody can be there." : "Only a cat fits there.");
+        say(kind === "blocked" ? "blocked" : "catsOnly");
         return;
       }
       if (noting) {
         state.notes = MurdokuLogic.toggleNote(state.notes, selected, cell);
-        say(`Keep clicking: mark every square ${selected} could be on.`);
+        say("keepNoting", { name: selected });
         changed();
         return;
       }
@@ -157,11 +239,11 @@
       state.marks = state.marks.filter((mark) => mark !== cell);
       selected = null;
       const count = Object.keys(state.placed).length;
-      say(count === total ? "Everyone is on the plan. Press Check!" : `${count} of ${total} placed.`);
+      say(count === total ? "allPlaced" : "placedCount", { count, total });
     } else if (occupant) {
       state.placed = MurdokuLogic.remove(state.placed, occupant);
       selected = occupant;
-      say(`Picked up ${occupant}. Click a square to put ${occupant} down.`);
+      say("pickedUp", { name: occupant });
     } else if (kind !== "blocked") {
       state.marks = MurdokuLogic.toggleMark(state.marks, cell);
     }
@@ -170,29 +252,27 @@
 
   function accuse(name) {
     if (name === data.victim) {
-      say(`${name} is the one lying there! Who was alone with ${name}?`);
+      say("victim", { name });
     } else if (name === secret.culprit) {
       accusing = false;
       state.solved = true;
-      say(`Yes, it was ${name}! Case closed. Read on below.`);
+      say("culprit", { name });
       changed();
       document.getElementById("solution").scrollIntoView({ behavior: "smooth" });
     } else {
-      say(`${name} has an alibi: ${name} was not alone in a room with ${data.victim}. Try again.`);
+      say("alibi", { name, victim: data.victim });
     }
   }
 
-  function pickPrompt(name) {
-    return noting
-      ? `Where could ${name} be? Click every possible square.`
-      : `Where was ${name}? Click a square.`;
+  function askWhere(name) {
+    say(noting ? "whereNote" : "wherePlace", { name });
   }
 
   function toggleNoting() {
     if (state.solved) return;
     noting = !noting;
-    if (selected) say(pickPrompt(selected));
-    else say(noting ? "Notes on: pick a character, then click every square they could be on." : WELCOME);
+    if (selected) askWhere(selected);
+    else say(noting ? "notesOn" : "welcome");
     draw();
   }
 
@@ -203,7 +283,8 @@
       return;
     }
     selected = selected === name ? null : name;
-    say(selected ? pickPrompt(name) : WELCOME);
+    if (selected) askWhere(name);
+    else say("welcome");
     draw();
   }
 
@@ -212,15 +293,15 @@
     const count = Object.keys(state.placed).length;
     accusing = false;
     if (count < total) {
-      say(`${count} of ${total} placed. Put everyone on the plan first.`);
+      say("placeFirst", { count, total });
     } else if (MurdokuLogic.conflicts(state.placed).length) {
-      say("Some characters share a row or a column. Look for the red rings.");
+      say("clash");
     } else if (MurdokuLogic.isSolved(state.placed, secret.solution)) {
       accusing = true;
       selected = null;
-      say("Everyone is where they really were! So who did it? Click the culprit above.");
+      say("accuse");
     } else {
-      say(`Not quite: a statement does not hold yet, or nobody was alone in a room with ${data.victim}.`);
+      say("notQuite", { victim: data.victim });
     }
     draw();
   }
@@ -231,11 +312,11 @@
   }
 
   function startOver() {
-    if (!state.solved && hasProgress() && !confirm("Clear the whole plan and start over?")) return;
+    if (!state.solved && hasProgress() && !confirm(text("confirmClear"))) return;
     state = freshState();
     selected = null;
     accusing = false;
-    say(WELCOME);
+    say("welcome");
     changed();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -260,6 +341,11 @@
     button.addEventListener("click", startOver);
   });
 
-  say(state.solved ? "Case closed. Scroll down for the solution." : WELCOME);
+  document.querySelectorAll(".language").forEach((button) => {
+    button.addEventListener("click", () => chooseLanguage(button.dataset.language));
+  });
+
+  if (state.solved) say("closed");
+  showLanguage();
   draw();
 })();

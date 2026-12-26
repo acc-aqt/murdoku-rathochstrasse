@@ -18,6 +18,7 @@ from murdoku.grid import (
     room_at,
 )
 from murdoku.puzzle import CAST, CLUES, HOSTS, INTRO, PUZZLE, REVEAL, RULES, SUBTITLE, TITLE
+from murdoku.slovenian import AND, IN_ROOM, ON_FURNITURE, ON_THE_FLOOR, SLOVENIAN
 from murdoku.solver import culprit
 
 CELL = 56
@@ -64,6 +65,19 @@ TOKEN_COLOURS = {
 }
 
 SIDES = {"N": (-1, 0), "S": (1, 0), "W": (0, -1), "E": (0, 1)}
+NO_STATEMENT = "{name} was found motionless. No statement."
+
+
+def _pair(english, slovenian):
+    """A text in both languages; the stylesheet shows the one the page is set to."""
+    return "".join(
+        f'<span lang="{language}">{escape(text).replace(chr(10), "<br>")}</span>'
+        for language, text in (("en", english), ("sl", slovenian))
+    )
+
+
+def _both(english):
+    return _pair(english, SLOVENIAN[english])
 
 DEFS = f"""<defs>
 <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
@@ -165,7 +179,7 @@ def _furniture(occupied):
         if piece.kind == CAT_SPOT:
             drawings.append(paw(x + CELL - 11, y + 11))
         if cell not in occupied:
-            label = _label(x + CELL / 2, y + CELL - 4, piece.name, size=7.2)
+            label = _labels(x + CELL / 2, y + CELL - 4, piece.name, SLOVENIAN[piece.name], size=7.2)
             labels.append(f'<g data-label="{cell_key(cell)}">{label}</g>')
     return shadows, drawings, labels
 
@@ -177,12 +191,17 @@ def _no_entry(cx, cy):
     )
 
 
-def _label(x, y, text, size, anchor="middle", colour=INK):
+def _label(x, y, text, size, anchor="middle", colour=INK, language=None):
+    lang = f' lang="{language}"' if language else ""
     return (
-        f'<text x="{x}" y="{y}" text-anchor="{anchor}" font-size="{size}" font-weight="700" '
+        f'<text{lang} x="{x}" y="{y}" text-anchor="{anchor}" font-size="{size}" font-weight="700" '
         f'fill="{colour}" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" '
         f'paint-order="stroke">{escape(text)}</text>'
     )
+
+
+def _labels(x, y, english, slovenian, **look):
+    return _label(x, y, english, language="en", **look) + _label(x, y, slovenian, language="sl", **look)
 
 
 def _door_sills():
@@ -230,7 +249,9 @@ def _room_labels():
     parts = []
     for room, cell in ROOM_LABEL_CELLS.items():
         x, y = _corner(cell)
-        parts.append(_label(x + 5, y + 12, ROOM_NAMES[room].upper(), size=7.4, anchor="start", colour="#7a3b12"))
+        name = ROOM_NAMES[room]
+        look = {"size": 7.4, "anchor": "start", "colour": "#7a3b12"}
+        parts.append(_labels(x + 5, y + 12, name.upper(), SLOVENIAN[name].upper(), **look))
     return parts
 
 
@@ -297,7 +318,7 @@ def _compass():
         f'<circle cx="{x}" cy="{y}" r="19" fill="#fff" stroke="{INK}" stroke-width="2"/>'
         f'<path d="M{x} {y - 15} l7 20 l-7 -5 l-7 5 z" fill="#e03c31" stroke="{INK}" '
         'stroke-width="1.5" stroke-linejoin="round"/>'
-        + _label(x, y + 16, "N", size=9)
+        + _labels(x, y + 16, "N", SLOVENIAN["N"], size=9)
     )
 
 
@@ -334,13 +355,16 @@ def _portrait(character):
 
 
 def _statements():
-    clue_of = {clue.who: clue.text for clue in CLUES}
+    clue_of = {clue.who: _both(clue.text) for clue in CLUES}
     cards = []
     for character in CAST:
-        clue = clue_of.get(character.name, f"{character.name} was found motionless. No statement.")
+        no_statement = _pair(
+            NO_STATEMENT.format(name=character.name),
+            SLOVENIAN[NO_STATEMENT].format(name=character.name),
+        )
         cards.append(
             f'<div class="statement" data-name="{escape(character.name)}">{_portrait(character)}'
-            f'<div class="bubble">{escape(clue)}</div></div>'
+            f'<div class="bubble">{clue_of.get(character.name, no_statement)}</div></div>'
         )
     return "".join(cards)
 
@@ -356,9 +380,9 @@ def _tray():
         f'<div class="tray">{picks}</div>'
         '<div class="controls">'
         '<p id="message" class="panel" aria-live="polite"></p>'
-        '<button type="button" id="notes-mode" class="action" aria-pressed="false">Notes</button>'
-        '<button type="button" id="check" class="action">Check</button>'
-        '<button type="button" class="action start-over">Start over</button>'
+        f'<button type="button" id="notes-mode" class="action" aria-pressed="false">{_both("Notes")}</button>'
+        f'<button type="button" id="check" class="action">{_both("Check")}</button>'
+        f'<button type="button" class="action start-over">{_both("Start over")}</button>'
         "</div></div>"
     )
 
@@ -370,9 +394,9 @@ def _legend():
     seat = '<rect x="2" y="2" width="16" height="16" rx="5" fill="#9aa7b5" stroke="#1b1b1b" stroke-width="2"/>'
     return (
         '<p class="legend">'
-        f"<span>{icon(seat)} Seats: people and cats</span>"
-        f"<span>{icon(paw(10, 10, 1.2))} Cat spot: cats only</span>"
-        f"<span>{icon(_no_entry(10, 10))} Blocked: nobody</span>"
+        f'<span>{icon(seat)} {_both("Seats: people and cats")}</span>'
+        f'<span>{icon(paw(10, 10, 1.2))} {_both("Cat spot: cats only")}</span>'
+        f'<span>{icon(_no_entry(10, 10))} {_both("Blocked: nobody")}</span>'
         "</p>"
     )
 
@@ -381,12 +405,29 @@ def _reveal(positions):
     victim_cell = positions[PUZZLE.victim]
     spot = furniture_name(victim_cell)
     room = ROOM_NAMES[room_at(victim_cell)]
+    hosts_room = ROOM_NAMES[room_at(positions[HOSTS[0]])]
     where = f"on the {spot.lower()} in the {room}" if spot else f"on the floor of the {room}"
-    return REVEAL.format(
+    english = REVEAL.format(
         where=where,
         culprit=culprit(PUZZLE, positions),
         hosts=" and ".join(HOSTS),
-        hosts_room=ROOM_NAMES[room_at(positions[HOSTS[0]])].lower(),
+        hosts_room=hosts_room.lower(),
+    )
+    slovenian = SLOVENIAN[REVEAL].format(
+        where=f"{ON_FURNITURE[spot] if spot else ON_THE_FLOOR} {IN_ROOM[room]}",
+        culprit=culprit(PUZZLE, positions),
+        hosts=f" {AND} ".join(HOSTS),
+        hosts_room=IN_ROOM[hosts_room],
+    )
+    return _pair(english, slovenian)
+
+
+def _language_switch():
+    return (
+        '<div class="languages">'
+        '<button type="button" class="action language" data-language="en" aria-pressed="true">English</button>'
+        '<button type="button" class="action language" data-language="sl" aria-pressed="false">Slovenščina</button>'
+        "</div>"
     )
 
 
@@ -432,7 +473,8 @@ li {{ margin-bottom: 2px; }}
 .cell {{ fill: transparent; }}
 .cross {{ stroke: #c62828; stroke-width: 4; stroke-linecap: round; fill: none; opacity: 0.8; }}
 .clash {{ fill: none; stroke: #e03c31; stroke-width: 3.5; stroke-dasharray: 6 4; }}
-.game {{ display: none; }}
+.game, .languages {{ display: none; }}
+html[lang="en"] [lang="sl"], html[lang="sl"] [lang="en"] {{ display: none; }}
 @media print {{
   #tokens, #marks, #notes {{ display: none; }}
   [data-label] {{ visibility: visible !important; }}
@@ -444,6 +486,7 @@ li {{ margin-bottom: 2px; }}
   .solution {{ display: none; }}
   body.solved .solution {{ display: block; }}
   .game {{ display: block; margin-bottom: 9px; }}
+  .languages {{ display: flex; justify-content: flex-end; gap: 7px; margin-bottom: 9px; }}
   .tray {{ display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-bottom: 9px; }}
   .pick, .action {{ font: inherit; font-weight: 700; color: {INK}; background: #fff; cursor: pointer;
     border: 2px solid {INK}; border-radius: 12px; box-shadow: 2px 3px 0 {INK}; }}
@@ -457,7 +500,7 @@ li {{ margin-bottom: 2px; }}
   #message {{ flex: 1; margin: 0; padding: 6px 10px; background: #fffbe6; font-size: 13px; }}
   .action {{ padding: 4px 14px; font-size: 13px; }}
   #check {{ background: #7fc8a9; }}
-  #notes-mode[aria-pressed="true"] {{ background: #ffd23f; box-shadow: inset 2px 3px 0 {INK}; }}
+  #notes-mode[aria-pressed="true"], .language[aria-pressed="true"] {{ background: #ffd23f; box-shadow: inset 2px 3px 0 {INK}; }}
   body.solved #check, body.solved #notes-mode {{ display: none; }}
   .cell {{ cursor: pointer; }}
   .cell:hover {{ fill: rgba(255, 255, 255, 0.4); }}
@@ -467,7 +510,9 @@ li {{ margin-bottom: 2px; }}
 }}
 @media screen and (min-width: 1180px) {{
   .play {{ width: 1160px; display: grid; grid-template-columns: 600px 1fr; column-gap: 18px; align-items: start;
-    grid-template-areas: "banner banner" "caption caption" "game side" "plan side" "legend side"; }}
+    grid-template-areas: "languages languages" "banner banner" "caption caption" "game side" "plan side"
+      "legend side"; }}
+  .play .languages {{ grid-area: languages; }}
   .play .banner {{ grid-area: banner; }}
   .play .caption {{ grid-area: caption; }}
   .play .game {{ grid-area: game; }}
@@ -485,14 +530,14 @@ li {{ margin-bottom: 2px; }}
 def _banner(heading, burst):
     return (
         '<header class="banner panel">'
-        f"<div><h1>{escape(heading)}</h1><h2>{escape(SUBTITLE)}</h2></div>"
-        f'<div class="burst">{burst}</div>'
+        f"<div><h1>{_both(heading)}</h1><h2>{_both(SUBTITLE)}</h2></div>"
+        f'<div class="burst">{_both(burst)}</div>'
         "</header>"
     )
 
 
 def document(positions):
-    rules = "".join(f"<li>{escape(rule)}</li>" for rule in RULES)
+    rules = "".join(f"<li>{_both(rule)}</li>" for rule in RULES)
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -502,21 +547,22 @@ def document(positions):
 </head>
 <body>
 <section class="page play">
-{_banner(TITLE, "WHO<br>DID IT?!")}
-<p class="caption panel">{escape(INTRO)}</p>
+{_language_switch()}
+{_banner(TITLE, "WHO\nDID IT?!")}
+<p class="caption panel">{_both(INTRO)}</p>
 {_tray()}
 <div class="plan panel" id="play-plan">{plan_svg()}</div>
 {_legend()}
 <div class="columns">
-<div class="rules panel"><h3>The rules</h3><ol>{rules}</ol></div>
+<div class="rules panel"><h3>{_both("The rules")}</h3><ol>{rules}</ol></div>
 <div class="statements">{_statements()}</div>
 </div>
 </section>
 <section class="page solution" id="solution">
-{_banner("Case closed!", "NOT A<br>MURDER!")}
+{_banner("Case closed!", "NOT A\nMURDER!")}
 <div class="plan panel">{plan_svg(positions)}</div>
-<p class="reveal panel">{escape(_reveal(positions))}</p>
-<div class="game"><div class="controls"><button type="button" class="action start-over">Play again</button></div></div>
+<p class="reveal panel">{_reveal(positions)}</p>
+<div class="game"><div class="controls"><button type="button" class="action start-over">{_both("Play again")}</button></div></div>
 </section>
 <script id="game-data" type="application/json">{json.dumps(game_data(positions))}</script>
 <script>{game_script()}</script>

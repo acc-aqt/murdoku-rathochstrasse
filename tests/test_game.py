@@ -3,9 +3,10 @@ import json
 import unittest
 
 from murdoku.game import cell_key, cell_kind, game_data, game_script
-from murdoku.grid import CELLS, can_stand
+from murdoku.grid import CELLS, FURNITURE, ROOM_NAMES, can_stand
 from murdoku.puzzle import CAST, PUZZLE
 from murdoku.render import document
+from murdoku.slovenian import IN_ROOM, ON_FURNITURE
 from murdoku.solver import culprit, solutions
 
 
@@ -50,6 +51,17 @@ class GameDataTest(unittest.TestCase):
         self.assertIn('id="game-data"', page)
         self.assertIn(game_script(), page)
         self.assertEqual(page.count('class="cell"'), len(CELLS))
+
+    def test_the_document_says_everything_in_both_languages(self):
+        page = document(self.positions)
+        self.assertEqual(page.count(' lang="en"'), page.count(' lang="sl"') + 1)
+        self.assertIn("Primer negibne mačke", page)
+        self.assertIn('data-language="sl"', page)
+
+    def test_slovenian_can_say_where_anyone_is(self):
+        self.assertEqual(set(IN_ROOM), set(ROOM_NAMES.values()))
+        cat_places = {piece.name for cell, piece in FURNITURE.items() if can_stand(cell, is_cat=True)}
+        self.assertEqual(set(ON_FURNITURE), cat_places)
 
 
 if __name__ == "__main__":
