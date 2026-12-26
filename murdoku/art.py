@@ -356,7 +356,7 @@ def _ole(colour):
     )
 
 
-def _matthias(colour):
+def _mathias(colour):
     hair = "#6b4a32"
     return (
         _bearded_head(colour, shirt="#cfe0f2", beard="#bd987b")
@@ -455,8 +455,8 @@ def _mina(colour):
 
 PEOPLE = {
     "Alex": _alex,
-    "Urska": _urska,
-    "Matthias": _matthias,
+    "Urška": _urska,
+    "Mathias": _mathias,
     "Sarah": _sarah,
     "Simon": _simon,
     "Mina": _mina,

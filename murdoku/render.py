@@ -53,10 +53,10 @@ ROOM_LABEL_CELLS = {
 
 TOKEN_COLOURS = {
     "Alex": "#2a7fd1",
-    "Urska": "#d6408a",
+    "Urška": "#d6408a",
     "Berlioz": "#5b5f66",
     "Manouche": "#e08a2e",
-    "Matthias": "#2f9e5f",
+    "Mathias": "#2f9e5f",
     "Sarah": "#8a56c9",
     "Simon": "#d9432f",
     "Mina": "#12a3a3",

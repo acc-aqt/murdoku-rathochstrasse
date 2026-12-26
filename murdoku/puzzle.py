@@ -23,10 +23,10 @@ RULES = (
 
 CAST = (
     Character("Alex", "Al"),
-    Character("Urska", "Ur"),
+    Character("Urška", "Ur"),
     Character("Berlioz", "Be", is_cat=True),
     Character("Manouche", "Mn", is_cat=True),
-    Character("Matthias", "Mt"),
+    Character("Mathias", "Mt"),
     Character("Sarah", "Sa"),
     Character("Simon", "Si"),
     Character("Mina", "Mi"),
@@ -34,20 +34,20 @@ CAST = (
 )
 
 VICTIM = "Manouche"
-HOSTS = ("Alex", "Urska")
+HOSTS = ("Alex", "Urška")
 CATS = tuple(character.name for character in CAST if character.is_cat)
 
 CLUES = (
     Clue(
         "Alex",
-        "Alex was in a room with a sideboard, further north than Urska.",
+        "Alex was in a room with a sideboard, further north than Urška.",
         cell_ok=in_room_with("Sideboard"),
-        check=north_of("Alex", "Urska"),
-        needs=("Urska",),
+        check=north_of("Alex", "Urška"),
+        needs=("Urška",),
     ),
     Clue(
-        "Urska",
-        "Urska was in a room with a sideboard.",
+        "Urška",
+        "Urška was in a room with a sideboard.",
         cell_ok=in_room_with("Sideboard"),
     ),
     Clue(
@@ -58,8 +58,8 @@ CLUES = (
         needs=("Mina",),
     ),
     Clue(
-        "Matthias",
-        "Matthias was in the room with the Lego.",
+        "Mathias",
+        "Mathias was in the room with the Lego.",
         cell_ok=in_room_with("Lego"),
     ),
     Clue("Sarah", "Sarah was sitting on a dining chair.", cell_ok=on("Dining chair")),
@@ -78,7 +78,7 @@ REVEAL = (
     "But nobody was murdered. {culprit} had been slipping her smoked salmon, slice after "
     "slice, to keep her paws off the Lego, until the entire plate was gone. "
     "Manouche is not dead. She is in a food coma, and an hour later she woke up and asked for more. "
-    "And the hosts? {hosts} were together in the {hosts_room} the whole time, noticing nothing."
+    "{hosts} were in the {hosts_room} the whole time. Giggling around, noticing nothing."
 )
 
 PUZZLE = Puzzle(cast=CAST, victim=VICTIM, clues=CLUES)
