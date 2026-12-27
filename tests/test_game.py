@@ -1,9 +1,10 @@
 import base64
 import json
+import re
 import unittest
 
 from murdoku.cases import CASES
-from murdoku.game import cell_key, cell_kind, game_data, game_script
+from murdoku.game import cell_key, cell_kind, game_data, game_script, page_data
 from murdoku.render import document
 from murdoku.slovenian import IN_ROOM, ON_FURNITURE
 from murdoku.solver import culprit, solutions
@@ -52,24 +53,16 @@ class GameDataTest(unittest.TestCase):
         self.assertNotEqual(game_data(CASE, moved)["puzzleId"], self.data["puzzleId"])
 
     def test_the_document_carries_the_game(self):
-        page = document(CASE, self.positions)
+        page = document([(CASE, self.positions)])
         self.assertIn('id="game-data"', page)
         self.assertIn(game_script(), page)
         self.assertEqual(page.count('class="cell"'), len(PLAN.cells))
 
     def test_the_document_says_everything_in_both_languages(self):
-        page = document(CASE, self.positions)
+        page = document([(CASE, self.positions)])
         self.assertEqual(page.count(' lang="en"'), page.count(' lang="sl"') + 1)
         self.assertIn("Primer negibne mačke", page)
         self.assertIn('data-language="sl"', page)
-
-    def test_every_case_can_be_drawn_in_both_languages(self):
-        for case in CASES:
-            positions = solutions(case.puzzle, limit=2)[0]
-            page = document(case, positions)
-            self.assertEqual(page.count('class="cell"'), len(case.puzzle.plan.cells), case.key)
-            self.assertEqual(page.count(' lang="en"'), page.count(' lang="sl"') + 1, case.key)
-            self.assertEqual(page.count('class="pick"'), len(case.puzzle.cast), case.key)
 
     def test_slovenian_can_say_where_anyone_is(self):
         rooms, cat_places = set(), set()
@@ -81,6 +74,48 @@ class GameDataTest(unittest.TestCase):
             }
         self.assertEqual(set(IN_ROOM), rooms)
         self.assertEqual(set(ON_FURNITURE), cat_places)
+
+
+class EveryCaseOnOnePageTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.solved = [(case, solutions(case.puzzle, limit=2)[0]) for case in CASES]
+        cls.page = document(cls.solved)
+        parts = re.split(r'<div class="case[a-z ]*" (?=data-case)', cls.page)[1:]
+        cls.parts = dict(zip((case.key for case in CASES), parts))
+
+    def test_every_case_has_its_own_board_tray_and_solution(self):
+        for case in CASES:
+            part = self.parts[case.key]
+            self.assertIn(f'data-case="{case.key}"', part.split(">")[0])
+            self.assertEqual(part.count('class="cell"'), len(case.puzzle.plan.cells), case.key)
+            self.assertEqual(part.count('class="pick"'), len(case.puzzle.cast), case.key)
+            self.assertEqual(part.count('class="page solution"'), 1, case.key)
+
+    def test_only_the_first_case_shows_until_another_is_chosen(self):
+        shown = re.findall(r'<div class="case[a-z ]*?( active)?" data-case="([^"]+)"', self.page)
+        self.assertEqual(shown, [(" active", CASES[0].key)] + [("", case.key) for case in CASES[1:]])
+
+    def test_every_case_offers_a_switch_to_every_case(self):
+        for case in CASES:
+            picks = re.findall(r'class="action case-pick" data-case="([^"]+)"', self.parts[case.key])
+            self.assertEqual(picks, [other.key for other in CASES], case.key)
+        self.assertIn("Case 2", self.page)
+        self.assertIn("Primer 2", self.page)
+
+    def test_nothing_one_case_names_is_named_again_by_another(self):
+        ids = [set(re.findall(r' id="([^"]+)"', self.parts[case.key].split("<script")[0])) for case in CASES]
+        self.assertTrue(all(ids))
+        self.assertEqual(set.intersection(*ids), set())
+
+    def test_the_page_says_everything_in_both_languages(self):
+        self.assertEqual(self.page.count(' lang="en"'), self.page.count(' lang="sl"') + 1)
+
+    def test_the_scripts_get_every_case_and_one_title(self):
+        data = page_data(self.solved)
+        self.assertEqual([case["key"] for case in data["cases"]], [case.key for case in CASES])
+        self.assertEqual(len({case["puzzleId"] for case in data["cases"]}), len(CASES))
+        self.assertEqual(set(data["title"]), {"en", "sl"})
 
 
 if __name__ == "__main__":

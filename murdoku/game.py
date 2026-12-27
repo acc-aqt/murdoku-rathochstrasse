@@ -24,7 +24,7 @@ def cell_kind(plan, cell):
 
 
 def game_data(case, positions):
-    """The cast in the open, and the solution encoded so it cannot be read at a glance.
+    """One case's cast in the open, and its solution encoded so it cannot be read at a glance.
 
     puzzleId changes with the solution, so a saved game never outlives its puzzle.
     """
@@ -35,11 +35,19 @@ def game_data(case, positions):
     }
     encoded = json.dumps(secret).encode()
     return {
+        "key": case.key,
         "puzzleId": hashlib.sha256(encoded).hexdigest()[:12],
-        "title": {"en": TITLE, "sl": SLOVENIAN[TITLE]},
         "cast": [{"name": c.name, "isCat": c.is_cat} for c in puzzle.cast],
         "victim": puzzle.victim,
         "secret": base64.b64encode(encoded).decode(),
+    }
+
+
+def page_data(solved):
+    """Everything the scripts read: the title and, for each (case, positions), that case's game data."""
+    return {
+        "title": {"en": TITLE, "sl": SLOVENIAN[TITLE]},
+        "cases": [game_data(case, positions) for case, positions in solved],
     }
 
 

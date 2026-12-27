@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from functools import cached_property
 
+SIDES = {"N": (-1, 0), "S": (1, 0), "W": (0, -1), "E": (0, 1)}
+
 SEAT = "seat"
 CAT_SPOT = "cat spot"
 BLOCKED = "blocked"
@@ -207,11 +209,10 @@ def _with_terrace(flat):
         rows[row - 1][col - 1] = TERRACE
     doors = tuple((_moved(cell), _moved(other)) for cell, other in flat.doors + TERRACE_DOORS)
     opened = {(_moved(cell), _moved(other)) for cell, other in TERRACE_DOORS}
-    sides = {"N": (-1, 0), "S": (1, 0), "W": (0, -1), "E": (0, 1)}
     windows = tuple(
         (cell, side)
         for cell, side in ((_moved(cell), side) for cell, side in flat.windows)
-        if (cell, (cell[0] + sides[side][0], cell[1] + sides[side][1])) not in opened
+        if (cell, (cell[0] + SIDES[side][0], cell[1] + SIDES[side][1])) not in opened
     )
     furniture = {**flat.furniture, **TERRACE_FURNITURE}
     return Plan(

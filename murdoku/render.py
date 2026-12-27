@@ -4,9 +4,9 @@ import json
 from html import escape
 
 from murdoku.art import FURNITURE_ART, INK, face, paw
-from murdoku.game import cell_key, cell_kind, game_data, game_script
 from murdoku.case import TITLE
-from murdoku.grid import BLOCKED, CAT_SPOT, TERRACE
+from murdoku.game import cell_key, cell_kind, game_script, page_data
+from murdoku.grid import BLOCKED, CAT_SPOT, SIDES, TERRACE
 from murdoku.slovenian import AND, IN_ROOM, ON_FURNITURE, ON_THE_FLOOR, SLOVENIAN
 from murdoku.solver import culprit
 
@@ -44,7 +44,6 @@ TOKEN_COLOURS = {
     "Simon": "#6f9c1f",
 }
 
-SIDES = {"N": (-1, 0), "S": (1, 0), "W": (0, -1), "E": (0, 1)}
 NO_STATEMENT = "{name} was found motionless. No statement."
 
 
@@ -59,15 +58,21 @@ def _pair(english, slovenian):
 def _both(english):
     return _pair(english, SLOVENIAN[english])
 
-DEFS = f"""<defs>
-<filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+CASE_NUMBER = "Case {number}"
+THREE_NOTES_A_ROW = 9
+
+
+def _defs(key):
+    """Filter and floor patterns, named after the case so that two plans on a page do not clash."""
+    return f"""<defs>
+<filter id="{key}-wobble" x="-5%" y="-5%" width="110%" height="110%">
 <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="noise"/>
 <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.6"/>
 </filter>
-<pattern id="planks" width="{CELL}" height="20" patternUnits="userSpaceOnUse">
+<pattern id="{key}-planks" width="{CELL}" height="20" patternUnits="userSpaceOnUse">
 <path d="M0 0.5 H{CELL} M0 10.5 H{CELL} M18 0 V10 M44 10 V20" stroke="#8a5a2b" stroke-width="0.9" opacity="0.35" fill="none"/>
 </pattern>
-<pattern id="tiles" width="20" height="20" patternUnits="userSpaceOnUse">
+<pattern id="{key}-tiles" width="20" height="20" patternUnits="userSpaceOnUse">
 <path d="M0 0.5 H20 M0.5 0 V20" stroke="#ffffff" stroke-width="1.6" opacity="0.8" fill="none"/>
 </pattern>
 </defs>"""
@@ -96,14 +101,14 @@ def _is_door(plan, cell, other):
     return (cell, other) in plan.doors or (other, cell) in plan.doors
 
 
-def _floor(plan):
+def _floor(key, plan):
     parts = []
     for cell in plan.cells:
         x, y = _corner(cell)
         room = plan.room_at(cell)
         texture = "tiles" if room in TILED else "planks"
         box = f'x="{x}" y="{y}" width="{CELL}" height="{CELL}"'
-        parts.append(f'<rect {box} fill="{ROOM_TINTS[room]}"/><rect {box} fill="url(#{texture})"/>')
+        parts.append(f'<rect {box} fill="{ROOM_TINTS[room]}"/><rect {box} fill="url(#{key}-{texture})"/>')
         parts.append(
             f'<rect {box} fill="none" stroke="{INK}" stroke-width="0.9" '
             'stroke-dasharray="3 4" opacity="0.45"/>'
@@ -275,21 +280,31 @@ def _tokens(puzzle, positions):
     return parts
 
 
-def _token_defs(puzzle):
+def _is_crowded(puzzle):
+    """A cast too big for three note badges in a row, and for the plan at full size on paper."""
+    return len(puzzle.cast) > THREE_NOTES_A_ROW
+
+
+def _token_defs(key, puzzle):
+    crowded = _is_crowded(puzzle)
     pieces = "".join(
-        f'<g id="token-{escape(character.name)}">'
+        f'<g id="token-{key}-{escape(character.name)}">'
         f"{_token_drawing(character, character.name == puzzle.victim)}</g>"
-        f'<g id="note-{escape(character.name)}">{_note_drawing(character)}</g>'
+        f'<g id="note-{key}-{escape(character.name)}">{_note_drawing(character, crowded)}</g>'
         for character in puzzle.cast
     )
     return f"<defs>{pieces}</defs>"
 
 
-def _note_drawing(character):
-    """A small badge for pencilling in where a character could be, drawn around (0, 0)."""
+def _note_drawing(character, crowded):
+    """A small badge for pencilling in where a character could be, drawn around (0, 0).
+
+    Smaller when the cast is too big for three badges in a row.
+    """
+    radius, size, baseline = (6.2, 6.2, 2.2) if crowded else (7.8, 7.6, 2.7)
     return (
-        f'<circle r="7.8" fill="{TOKEN_COLOURS[character.name]}" stroke="#fff" stroke-width="1.4"/>'
-        f'<text y="2.7" text-anchor="middle" font-size="7.6" font-weight="700" fill="#fff">'
+        f'<circle r="{radius}" fill="{TOKEN_COLOURS[character.name]}" stroke="#fff" stroke-width="1.4"/>'
+        f'<text y="{baseline}" text-anchor="middle" font-size="{size}" font-weight="700" fill="#fff">'
         f"{escape(character.initials)}</text>"
     )
 
@@ -315,25 +330,26 @@ def _compass(plan):
     )
 
 
-def plan_svg(puzzle, positions=None):
+def plan_svg(case, positions=None):
     """The plan with everyone on it, or without positions the empty, clickable board."""
-    plan = puzzle.plan
+    key, puzzle, plan = case.key, case.puzzle, case.puzzle.plan
     shadows, drawings, labels = _furniture(plan, occupied=set((positions or {}).values()))
     wobbly = shadows + drawings + _walls(plan)
     if positions:
         pieces = _tokens(puzzle, positions)
         on_top = []
     else:
-        pieces = [_token_defs(puzzle), '<g id="marks"></g>', '<g id="notes"></g>', '<g id="tokens"></g>']
+        layers = "".join(f'<g class="{layer}"></g>' for layer in ("marks", "notes", "tokens"))
+        pieces = [_token_defs(key, puzzle), layers]
         on_top = _click_targets(plan)
     crisp = labels + pieces + _room_labels(plan) + [_compass(plan)] + on_top
     width = _width(plan)
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {width}" '
         f'width="{width}" height="{width}" font-family="{COMIC_FONT}">'
-        + DEFS
-        + "".join(_floor(plan))
-        + f'<g filter="url(#wobble)">{"".join(wobbly)}</g>'
+        + _defs(key)
+        + "".join(_floor(key, plan))
+        + f'<g filter="url(#{key}-wobble)">{"".join(wobbly)}</g>'
         + "".join(crisp)
         + "</svg>"
     )
@@ -375,9 +391,9 @@ def _tray(puzzle):
         '<div class="game">'
         f'<div class="tray">{picks}</div>'
         '<div class="controls">'
-        '<p id="message" class="panel" aria-live="polite"></p>'
-        f'<button type="button" id="notes-mode" class="action" aria-pressed="false">{_both("Notes")}</button>'
-        f'<button type="button" id="check" class="action">{_both("Check")}</button>'
+        '<p class="message panel" aria-live="polite"></p>'
+        f'<button type="button" class="action notes-mode" aria-pressed="false">{_both("Notes")}</button>'
+        f'<button type="button" class="action check">{_both("Check")}</button>'
         f'<button type="button" class="action start-over">{_both("Start over")}</button>'
         "</div></div>"
     )
@@ -419,12 +435,22 @@ def _reveal(case, positions):
     return _pair(english, slovenian)
 
 
-def _language_switch():
+def _switches(cases, shown):
+    """Buttons to change the case and the language, repeated at the top of every case."""
+    picks = "".join(
+        f'<button type="button" class="action case-pick" data-case="{case.key}" '
+        f'aria-pressed="{str(case is shown).lower()}">'
+        f"<strong>{_pair(CASE_NUMBER.format(number=number), SLOVENIAN[CASE_NUMBER].format(number=number))}</strong>"
+        f"<small>{_both(case.subtitle)}</small></button>"
+        for number, case in enumerate(cases, start=1)
+    )
     return (
+        '<div class="switches">'
+        f'<div class="case-picks">{picks}</div>'
         '<div class="languages">'
         '<button type="button" class="action language" data-language="en" aria-pressed="true">English</button>'
         '<button type="button" class="action language" data-language="sl" aria-pressed="false">Slovenščina</button>'
-        "</div>"
+        "</div></div>"
     )
 
 
@@ -470,10 +496,14 @@ li {{ margin-bottom: 2px; }}
 .cell {{ fill: transparent; }}
 .cross {{ stroke: #c62828; stroke-width: 4; stroke-linecap: round; fill: none; opacity: 0.8; }}
 .clash {{ fill: none; stroke: #e03c31; stroke-width: 3.5; stroke-dasharray: 6 4; }}
-.game, .languages {{ display: none; }}
+.game, .switches {{ display: none; }}
+.case {{ display: none; }}
+.case.active {{ display: block; }}
 html[lang="en"] [lang="sl"], html[lang="sl"] [lang="en"] {{ display: none; }}
 @media print {{
-  #tokens, #marks, #notes {{ display: none; }}
+  .tokens, .marks, .notes {{ display: none; }}
+  .plan svg {{ width: auto; max-height: 140mm; }}
+  .crowded .play .plan svg {{ max-height: 118mm; }}
   [data-label] {{ visibility: visible !important; }}
   .statement.struck {{ opacity: 1; text-decoration: none; }}
 }}
@@ -481,9 +511,13 @@ html[lang="en"] [lang="sl"], html[lang="sl"] [lang="en"] {{ display: none; }}
   body {{ background: #cfd3d6; font-size: 12.5px; }}
   .page {{ background: #fff; padding: 9mm; width: min(210mm, 100%); margin: 8mm auto; }}
   .solution {{ display: none; }}
-  body.solved .solution {{ display: block; }}
+  .case.solved .solution {{ display: block; }}
   .game {{ display: block; margin-bottom: 9px; }}
-  .languages {{ display: flex; justify-content: flex-end; gap: 7px; margin-bottom: 9px; }}
+  .switches {{ display: flex; justify-content: space-between; align-items: stretch; flex-wrap: wrap; gap: 7px;
+    margin-bottom: 9px; }}
+  .case-picks, .languages {{ display: flex; gap: 7px; }}
+  .case-pick {{ display: flex; flex-direction: column; text-align: left; line-height: 1.15; }}
+  .case-pick small {{ font-size: 10.5px; font-weight: 400; }}
   .tray {{ display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-bottom: 9px; }}
   .pick, .action {{ font: inherit; font-weight: 700; color: {INK}; background: #fff; cursor: pointer;
     border: 2px solid {INK}; border-radius: 12px; box-shadow: 2px 3px 0 {INK}; }}
@@ -492,24 +526,24 @@ html[lang="en"] [lang="sl"], html[lang="sl"] [lang="en"] {{ display: none; }}
   .pick:hover, .action:hover {{ transform: translateY(-2px); }}
   .pick.placed {{ opacity: 0.45; }}
   .pick.selected {{ background: #ffd23f; opacity: 1; transform: translateY(-4px) rotate(-4deg); }}
-  body.accusing .pick {{ opacity: 1; background: #ffe1de; animation: wiggle 0.6s ease-in-out infinite alternate; }}
+  .case.accusing .pick {{ opacity: 1; background: #ffe1de; animation: wiggle 0.6s ease-in-out infinite alternate; }}
   .controls {{ display: flex; align-items: stretch; gap: 9px; }}
-  #message {{ flex: 1; margin: 0; padding: 6px 10px; background: #fffbe6; font-size: 13px; }}
+  .message {{ flex: 1; margin: 0; padding: 6px 10px; background: #fffbe6; font-size: 13px; }}
   .action {{ padding: 4px 14px; font-size: 13px; }}
-  #check {{ background: #7fc8a9; }}
-  #notes-mode[aria-pressed="true"], .language[aria-pressed="true"] {{ background: #ffd23f; box-shadow: inset 2px 3px 0 {INK}; }}
-  body.solved #check, body.solved #notes-mode {{ display: none; }}
+  .check {{ background: #7fc8a9; }}
+  .notes-mode[aria-pressed="true"], .language[aria-pressed="true"], .case-pick[aria-pressed="true"] {{ background: #ffd23f; box-shadow: inset 2px 3px 0 {INK}; }}
+  .case.solved .check, .case.solved .notes-mode {{ display: none; }}
   .cell {{ cursor: pointer; }}
   .cell:hover {{ fill: rgba(255, 255, 255, 0.4); }}
-  body.solved .cell {{ cursor: default; }}
+  .case.solved .cell {{ cursor: default; }}
   .statement {{ cursor: pointer; }}
   .statement.struck {{ opacity: 0.4; text-decoration: line-through; }}
 }}
 @media screen and (min-width: 1180px) {{
   .play {{ width: 1160px; display: grid; grid-template-columns: 600px 1fr; column-gap: 18px; align-items: start;
-    grid-template-areas: "languages languages" "banner banner" "caption caption" "game side" "plan side"
+    grid-template-areas: "switches switches" "banner banner" "caption caption" "game side" "plan side"
       "legend side"; }}
-  .play .languages {{ grid-area: languages; }}
+  .play .switches {{ grid-area: switches; }}
   .play .banner {{ grid-area: banner; }}
   .play .caption {{ grid-area: caption; }}
   .play .game {{ grid-area: game; }}
@@ -533,9 +567,37 @@ def _banner(case, heading, burst):
     )
 
 
-def document(case, positions):
+def _case(cases, case, positions, shown):
     puzzle = case.puzzle
     rules = "".join(f"<li>{_both(rule)}</li>" for rule in case.rules)
+    classes = "case" + (" crowded" if _is_crowded(puzzle) else "") + (" active" if shown else "")
+    return f"""<div class="{classes}" data-case="{case.key}">
+<section class="page play">
+{_switches(cases, case)}
+{_banner(case, TITLE, "WHO\nDID IT?!")}
+<p class="caption panel">{_both(case.intro)}</p>
+{_tray(puzzle)}
+<div class="plan panel play-plan">{plan_svg(case)}</div>
+{_legend()}
+<div class="columns">
+<div class="rules panel"><h3>{_both("The rules")}</h3><ol>{rules}</ol></div>
+<div class="statements">{_statements(puzzle)}</div>
+</div>
+</section>
+<section class="page solution">
+{_banner(case, "Case closed!", "NOT A\nMURDER!")}
+<div class="plan panel">{plan_svg(case, positions)}</div>
+<p class="reveal panel">{_reveal(case, positions)}</p>
+<div class="game"><div class="controls"><button type="button" class="action start-over">{_both("Play again")}</button></div></div>
+</section>
+</div>"""
+
+
+def document(solved):
+    """The page for every (case, positions) given. The first case is the one shown until another is chosen."""
+    cases = [case for case, _ in solved]
+    shown = cases[0]
+    parts = "\n".join(_case(cases, case, positions, case is shown) for case, positions in solved)
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -544,25 +606,8 @@ def document(case, positions):
 <style>{STYLE}</style>
 </head>
 <body>
-<section class="page play">
-{_language_switch()}
-{_banner(case, TITLE, "WHO\nDID IT?!")}
-<p class="caption panel">{_both(case.intro)}</p>
-{_tray(puzzle)}
-<div class="plan panel" id="play-plan">{plan_svg(puzzle)}</div>
-{_legend()}
-<div class="columns">
-<div class="rules panel"><h3>{_both("The rules")}</h3><ol>{rules}</ol></div>
-<div class="statements">{_statements(puzzle)}</div>
-</div>
-</section>
-<section class="page solution" id="solution">
-{_banner(case, "Case closed!", "NOT A\nMURDER!")}
-<div class="plan panel">{plan_svg(puzzle, positions)}</div>
-<p class="reveal panel">{_reveal(case, positions)}</p>
-<div class="game"><div class="controls"><button type="button" class="action start-over">{_both("Play again")}</button></div></div>
-</section>
-<script id="game-data" type="application/json">{json.dumps(game_data(case, positions))}</script>
+{parts}
+<script id="game-data" type="application/json">{json.dumps(page_data(solved))}</script>
 <script>{game_script()}</script>
 </body>
 </html>

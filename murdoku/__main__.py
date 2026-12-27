@@ -1,4 +1,4 @@
-"""Writes out/murdoku.html, refusing if the clues do not give exactly one solution."""
+"""Writes out/murdoku.html, refusing if the clues of a case do not give exactly one solution."""
 
 import sys
 from pathlib import Path
@@ -10,13 +10,17 @@ from murdoku.solver import solutions
 OUTPUT = Path("out/murdoku.html")
 
 
-def main():
-    case = CASES[0]
+def solve(case):
     found = solutions(case.puzzle, limit=2)
     if len(found) != 1:
-        sys.exit(f"The clues allow {'no' if not found else 'more than one'} solution.")
+        sys.exit(f"{case.subtitle}: the clues allow {'no' if not found else 'more than one'} solution.")
+    return case, found[0]
+
+
+def main():
+    page = document([solve(case) for case in CASES])
     OUTPUT.parent.mkdir(exist_ok=True)
-    OUTPUT.write_text(document(case, found[0]), encoding="utf-8")
+    OUTPUT.write_text(page, encoding="utf-8")
     print(f"Wrote {OUTPUT}")
 
 

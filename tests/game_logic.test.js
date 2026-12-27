@@ -45,3 +45,19 @@ test("toggling a mark adds it, and toggling again removes it", () => {
   assert.deepEqual(logic.toggleMark([], "1-1"), ["1-1"]);
   assert.deepEqual(logic.toggleMark(["1-1", "2-2"], "1-1"), ["2-2"]);
 });
+
+test("nine characters pencil their notes in three columns that fit inside a square", () => {
+  assert.deepEqual(logic.noteOffset(0, 9), [-17, -17]);
+  assert.deepEqual(logic.noteOffset(4, 9), [0, 0]);
+  assert.deepEqual(logic.noteOffset(8, 9), [17, 17]);
+});
+
+test("eleven characters pencil their notes in four columns, no two on the same spot", () => {
+  const offsets = Array.from({ length: 11 }, (_, slot) => logic.noteOffset(slot, 11));
+  assert.equal(new Set(offsets.map(String)).size, 11);
+  offsets.forEach(([dx, dy]) => {
+    assert.ok(Math.abs(dx) <= 21 && Math.abs(dy) <= 17, `${dx}, ${dy}`);
+  });
+  assert.deepEqual(offsets[0].map(Math.round), [-20, -17]);
+  assert.deepEqual(offsets[10].map(Math.round), [7, 17]);
+});

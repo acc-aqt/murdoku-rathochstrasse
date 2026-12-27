@@ -1,5 +1,8 @@
 // The rules of the game board, free of any page. Cells are "row-column" strings.
 const MurdokuLogic = (() => {
+  const NOTE_STEP = 17;
+  const NOTE_SPAN = 41;
+
   function canStand(kind, isCat) {
     if (kind === "blocked") return false;
     return kind !== "cat" || isCat;
@@ -39,7 +42,18 @@ const MurdokuLogic = (() => {
     return { ...notes, [name]: toggleMark(notes[name] || [], cell) };
   }
 
-  return { canStand, remove, place, conflicts, isSolved, toggleMark, toggleNote };
+  // Where a character's note badge sits in a square, from the square's centre: every
+  // character has a slot of its own, in as many columns as it takes to fit the cast.
+  function noteOffset(slot, total) {
+    const columns = Math.ceil(Math.sqrt(total));
+    const rows = Math.ceil(total / columns);
+    const step = Math.min(NOTE_STEP, NOTE_SPAN / (columns - 1));
+    const dx = ((slot % columns) - (columns - 1) / 2) * step;
+    const dy = (Math.floor(slot / columns) - (rows - 1) / 2) * NOTE_STEP;
+    return [dx, dy];
+  }
+
+  return { canStand, remove, place, conflicts, isSolved, toggleMark, toggleNote, noteOffset };
 })();
 
 if (typeof module !== "undefined") module.exports = MurdokuLogic;

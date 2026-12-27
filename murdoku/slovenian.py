@@ -108,6 +108,7 @@ SLOVENIAN = {
     # The page
     "WHO\nDID IT?!": "KDO JE\nBIL?!",
     "Case closed!": "Primer rešen!",
+    "Case {number}": "Primer {number}",
     "NOT A\nMURDER!": "NI BIL\nUMOR!",
     "The rules": "Pravila",
     "Notes": "Zapiski",
