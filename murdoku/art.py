@@ -3,6 +3,8 @@
 Every furniture drawing gets the box it fills as (x, y, w, h) and returns SVG.
 """
 
+from math import cos, radians, sin
+
 INK = "#1b1b1b"
 STROKE = f'stroke="{INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"'
 THIN = f'stroke="{INK}" stroke-width="1.2" stroke-linecap="round" fill="none"'
@@ -144,15 +146,40 @@ def sideboard(x, y, w, h, **_):
     return _rect(x, y, w, h, MID_WOOD) + leaves + _circle(cx, cy, 5, "#c0633a")
 
 
-def dining_chair(x, y, w, h, toward, **_):
-    seat = _rect(x + 5, y + 5, w - 10, h - 10, "#8e3f7c", rx=9)
+def _chair(x, y, w, h, toward, seat, back):
+    """A seat whose back is on the side away from the table it is pulled up to."""
     backs = {
-        "E": _rect(x + 2, y + 6, 8, h - 12, "#5f2552", rx=4),
-        "W": _rect(x + w - 10, y + 6, 8, h - 12, "#5f2552", rx=4),
-        "S": _rect(x + 6, y + 2, w - 12, 8, "#5f2552", rx=4),
-        "N": _rect(x + 6, y + h - 10, w - 12, 8, "#5f2552", rx=4),
+        "E": _rect(x + 2, y + 6, 8, h - 12, back, rx=4),
+        "W": _rect(x + w - 10, y + 6, 8, h - 12, back, rx=4),
+        "S": _rect(x + 6, y + 2, w - 12, 8, back, rx=4),
+        "N": _rect(x + 6, y + h - 10, w - 12, 8, back, rx=4),
     }
-    return seat + backs.get(toward, "")
+    return _rect(x + 5, y + 5, w - 10, h - 10, seat, rx=9) + backs.get(toward, "")
+
+
+def dining_chair(x, y, w, h, toward, **_):
+    return _chair(x, y, w, h, toward, seat="#8e3f7c", back="#5f2552")
+
+
+def garden_chair(x, y, w, h, toward, **_):
+    return _chair(x, y, w, h, toward, seat="#6fae8f", back="#3f7a5e")
+
+
+def garden_table(x, y, w, h, **_):
+    cx, cy = x + w / 2, y + h / 2
+    slats = _stroke(" ".join(f"M{x + 4:.1f} {y + offset:.1f} H{x + w - 4:.1f}" for offset in (13, 22, 31)))
+    return _rect(x, y, w, h, "#b9c2c9", rx=3) + slats + _circle(cx, cy, 6, "#e03c31") + _dot(cx, cy, 1.8, "#fff")
+
+
+def plant(x, y, w, h, **_):
+    cx, cy = x + w / 2, y + h / 2
+    leaves = "".join(
+        f'<ellipse cx="{cx + 11 * cos(radians(angle)):.1f}" cy="{cy + 11 * sin(radians(angle)):.1f}" '
+        f'rx="9" ry="5" fill="{fill}" {STROKE} transform="rotate({angle} '
+        f'{cx + 11 * cos(radians(angle)):.1f} {cy + 11 * sin(radians(angle)):.1f})"/>'
+        for angle, fill in zip(range(0, 360, 60), ("#4caf50", "#3d9447") * 3)
+    )
+    return _circle(cx, cy, 20, "#c0633a") + _circle(cx, cy, 15, "#6b4a32") + leaves + _circle(cx, cy, 4, "#8bd17c")
 
 
 def dining_table(x, y, w, h, **_):
@@ -253,6 +280,9 @@ FURNITURE_ART = {
     "Sideboard": sideboard,
     "Dining chair": dining_chair,
     "Dining table": dining_table,
+    "Garden chair": garden_chair,
+    "Garden table": garden_table,
+    "Plant": plant,
     "Fireplace": fireplace,
     "Standing desk": standing_desk,
     "TV": tv,
@@ -368,6 +398,19 @@ def _mathias(colour):
     )
 
 
+def _simon(colour):
+    return (
+        _head(colour, shirt="#2f3a4d", jaw="#d6b497")
+        + '<path d="M-0.6 -0.05 Q-0.66 -0.66 0 -0.66 Q0.66 -0.66 0.6 -0.05 Q0.56 -0.25 0.46 -0.36 '
+        f'Q0.36 -0.52 0.2 -0.46 Q0 -0.42 -0.2 -0.46 Q-0.36 -0.52 -0.46 -0.36 Q-0.56 -0.25 -0.6 -0.05 z" '
+        f'fill="#8c7460" {U_STROKE}/>'
+        + _brows("#6f5a4a")
+        + _eyes("#3d6a8f")
+        + NOSE
+        + TEETH
+    )
+
+
 def _long_hair_head(colour, hair, shade, part, shirt):
     """Backdrop, shoulders and a head framed by hair that falls past the chin from a parting at x = part."""
     front = "".join(
@@ -441,6 +484,33 @@ def _brin(colour):
     )
 
 
+CURL_ANGLES = range(150, 400, 30)
+
+
+def _mina(colour):
+    hair = "#26262c"
+    curls = "".join(
+        f'<circle cx="{0.66 * cos(radians(angle)):.2f}" cy="{0.05 + 0.68 * sin(radians(angle)):.2f}" r="0.21" '
+        f'fill="{hair}" {U_STROKE}/>'
+        for angle in CURL_ANGLES
+    )
+    return (
+        _backdrop(colour)
+        + _shoulders("#fff")
+        + curls
+        + f'<ellipse cy="0.02" rx="0.68" ry="0.7" fill="{hair}"/>'
+        + f'<ellipse cy="0.1" rx="0.5" ry="0.62" fill="#ecc097" {U_STROKE}/>'
+        + f'<path d="M-0.52 0.02 Q-0.56 -0.6 0 -0.6 Q0.56 -0.6 0.52 0.02 Q0.45 -0.3 0.2 -0.42 '
+        f'Q-0.1 -0.36 -0.3 -0.3 Q-0.45 -0.25 -0.52 0.02 z" fill="{hair}"/>'
+        + '<path d="M-0.5 -0.55 q0.1 -0.12 0.2 0 M0.1 -0.72 q0.1 -0.12 0.2 0 M0.6 -0.2 q0.12 0.06 0.06 0.2 '
+        f'M-0.72 0.1 q-0.08 0.1 0.02 0.2" stroke="#6a6a76" {U_THIN}/>'
+        + _brows(hair)
+        + _eyes("#4a2c1c")
+        + NOSE
+        + TEETH
+    )
+
+
 PEOPLE = {
     "Alex": _alex,
     "Urška": _urska,
@@ -449,6 +519,8 @@ PEOPLE = {
     "Žana": _zana,
     "Brin": _brin,
     "Ole": _ole,
+    "Mina": _mina,
+    "Simon": _simon,
 }
 
 CAT_COATS = {

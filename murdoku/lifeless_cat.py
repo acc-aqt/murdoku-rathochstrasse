@@ -1,6 +1,6 @@
 """The case of the lifeless cat: cast, clues and the texts on the page."""
 
-from murdoku.case import Case
+from murdoku.case import BESIDE_RULE, BLOCKED_RULE, CATS_RULE, Case
 from murdoku.clues import beside, in_room_with, north_of, on, shares_room_with_any, south_of
 from murdoku.grid import FLAT
 from murdoku.solver import Character, Clue, Puzzle
@@ -16,9 +16,9 @@ INTRO = (
 RULES = (
     "Place all nine characters on the plan: exactly one in every row and one in every column.",
     "People stand on empty floor or sit on a seat (sofa, bed, dining chair, toilet, bath).",
-    "Cats can be wherever people can, and also on a cat spot (paw mark).",
-    "Nobody can be on a blocked piece (red no-entry mark).",
-    "\"Beside\" means on a cell sharing an edge with it, in the same room. North is up.",
+    CATS_RULE,
+    BLOCKED_RULE,
+    BESIDE_RULE,
     "The culprit is the one character who was alone in a room with Manouche.",
 )
 

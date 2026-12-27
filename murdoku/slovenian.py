@@ -56,6 +56,55 @@ SLOVENIAN = {
         "Manouche ni mrtva. Je v prehranski komi, čez eno uro se zbudi in zahteva še. "
         "{hosts} sta ves čas {hosts_room}. Hihitata se in ne opazita ničesar."
     ),
+    # The case of the petrified tomcat
+    "The Case of the Petrified Tomcat": "Primer okamnelega mačkona",
+    "It is New Year's Eve. At the stroke of midnight the fireworks go off, half the party is "
+    "out on the terrace, and Berlioz is found lying stiff as a board. Nobody admits to anything. "
+    "Work out where everyone was at that moment, and who was alone in a room with him.": (
+        "Silvestrovo je. Točno opolnoči začne pokati ognjemet, pol zabave je zunaj na terasi, "
+        "Berlioz pa leži trd kot deska. Nihče ničesar ne prizna. "
+        "Ugotovi, kje je bil kdo v tistem trenutku in kdo je bil z njim sam v sobi."
+    ),
+    "Place all eleven characters on the plan: exactly one in every row and one in every column.": (
+        "Postavi vseh enajst likov na tloris: v vsaki vrstici in v vsakem stolpcu natanko eden."
+    ),
+    "People stand on empty floor or sit on a seat (sofa, bed, dining chair, garden chair, toilet, bath).": (
+        "Ljudje stojijo na praznih tleh ali sedijo na sedežu "
+        "(kavč, postelja, jedilni stol, vrtni stol, stranišče, kad)."
+    ),
+    "The terrace is one single room, all the way around the flat.": (
+        "Terasa je ena sama soba, vse naokrog stanovanja."
+    ),
+    "The culprit is the one character who was alone in a room with Berlioz.": (
+        "Krivec je edini lik, ki je bil z Berliozom sam v sobi."
+    ),
+    "Alex was out on the terrace, further east than Urška.": (
+        "Alex je bil zunaj na terasi, vzhodneje od Urške."
+    ),
+    "Urška was out on the terrace.": "Urška je bila zunaj na terasi.",
+    "Manouche was on the cat tree or on a sideboard.": "Manouche je bila na mačjem drevesu ali na komodi.",
+    "Mathias was in the room with the bed, further east than Mina.": (
+        "Mathias je bil v sobi s posteljo, vzhodneje od Mine."
+    ),
+    "Žana was beside a wardrobe, further north than Ole.": "Žana je bila ob omari, severneje od Oleja.",
+    "Sarah was sitting on a garden chair.": "Sarah je sedela na vrtnem stolu.",
+    "Brin was further west than everybody else.": "Brin je bil zahodneje od vseh drugih.",
+    "Ole was sitting on a toilet, further south than Mina.": "Ole je sedel na stranišču, južneje od Mine.",
+    "Mina was not on the terrace but alone in her room, further east than Berlioz.": (
+        "Mina ni bila na terasi, ampak sama v svoji sobi, vzhodneje od Berlioza."
+    ),
+    "Simon was beside the bookshelf.": "Simon je bil ob knjižni polici.",
+    "Berlioz was {where}, and the only other one in the room was {culprit}. "
+    "But nobody harmed him. At the stroke of midnight {culprit} popped the champagne cork just "
+    "a few steps from him, and Berlioz, scared stiff, played dead until the last rocket had fizzled out. "
+    "Then he got up, yawned, and walked off as if nothing had happened. "
+    "{hosts} were out on the terrace the whole time, kissing the new year in and noticing nothing.": (
+        "Berlioz leži {where}, z njim v sobi pa je samo {culprit}. "
+        "A nihče mu ne stori nič žalega. Točno opolnoči {culprit} le nekaj korakov od njega odpre šampanjec, "
+        "zamašek poči in Berlioz se na smrt prestrašen dela mrtvega, dokler ne ugasne zadnja raketa. "
+        "Potem vstane, zazeha in odkoraka, kot da ni bilo nič. "
+        "{hosts} sta ves čas zunaj na terasi, se poljubljata v novo leto in ne opazita ničesar."
+    ),
     # The page
     "WHO\nDID IT?!": "KDO JE\nBIL?!",
     "Case closed!": "Primer rešen!",
@@ -79,6 +128,7 @@ SLOVENIAN = {
     "Guest WC & cloakroom": "WC in garderoba",
     "Office": "Pisarna",
     "Living room": "Dnevna soba",
+    "Terrace": "Terasa",
     # The furniture
     "Lego": "Lego",
     "Wardrobe": "Omara",
@@ -98,6 +148,9 @@ SLOVENIAN = {
     "Sofa": "Kavč",
     "Bookshelf": "Knjižna polica",
     "Cat tree": "Mačje drevo",
+    "Garden chair": "Vrtni stol",
+    "Garden table": "Vrtna miza",
+    "Plant": "Rastlina",
 }
 
 AND = "in"
@@ -114,6 +167,7 @@ IN_ROOM = {
     "Guest WC & cloakroom": "v WC-ju z garderobo",
     "Office": "v pisarni",
     "Living room": "v dnevni sobi",
+    "Terrace": "na terasi",
 }
 
 ON_FURNITURE = {
@@ -130,4 +184,6 @@ ON_FURNITURE = {
     "Sofa": "na kavču",
     "Bookshelf": "na knjižni polici",
     "Cat tree": "na mačjem drevesu",
+    "Garden chair": "na vrtnem stolu",
+    "Garden table": "na vrtni mizi",
 }

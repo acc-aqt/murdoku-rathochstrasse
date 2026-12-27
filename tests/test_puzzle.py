@@ -1,8 +1,9 @@
 import unittest
 from dataclasses import replace
 
-from murdoku import lifeless_cat
+from murdoku import lifeless_cat, petrified_tomcat
 from murdoku.cases import CASES
+from murdoku.grid import FLAT, FLAT_WITH_TERRACE, TERRACE
 from murdoku.solver import culprit, occupants, solutions
 
 
@@ -79,6 +80,85 @@ class LifelessCatTest(unittest.TestCase):
         texts = {clue.text for clue in lifeless_cat.CASE.puzzle.clues}
         self.assertIn("Mathias was in the room with the Lego.", texts)
         self.assertIn("Brin was in a room with a cat.", texts)
+
+
+class TerraceTest(unittest.TestCase):
+    def test_the_terrace_runs_around_the_north_east_and_south_of_the_flat(self):
+        self.assertEqual(
+            FLAT_WITH_TERRACE.room_rows,
+            (
+                "XXXXXXXXXXX",
+                ".NNNBBBBXXX",
+                ".NNNBBBBXXX",
+                ".NNNCTTTTXX",
+                "....CHKKKKX",
+                "....HHKKKKX",
+                ".WWWHHLLLLX",
+                ".SSSLLLLLLX",
+                ".SSSLLLLLXX",
+                ".XXXLLLLLXX",
+                "XXXXXXXXXXX",
+            ),
+        )
+
+    def test_the_terrace_is_one_connected_room(self):
+        plan = FLAT_WITH_TERRACE
+        terrace = {cell for cell in plan.cells if plan.room_at(cell) == TERRACE}
+        reached, queue = set(), [(1, 1)]
+        while queue:
+            cell = queue.pop()
+            if cell not in reached:
+                reached.add(cell)
+                queue.extend(plan.neighbours(cell))
+        self.assertEqual(reached, terrace)
+
+    def test_the_flat_inside_is_furnished_as_before(self):
+        plan = FLAT_WITH_TERRACE
+        for (row, col), piece in FLAT.furniture.items():
+            self.assertEqual(plan.furniture[(row + 1, col + 1)], piece)
+            self.assertEqual(plan.room_at((row + 1, col + 1)), FLAT.room_at((row, col)))
+
+    def test_the_terrace_has_a_table_with_chairs_in_the_south_and_plants_north_and_east(self):
+        plan = FLAT_WITH_TERRACE
+        outside = {cell: piece.name for cell, piece in plan.furniture.items() if plan.room_at(cell) == TERRACE}
+        self.assertEqual(
+            outside,
+            {
+                (1, 4): "Plant",
+                (1, 9): "Plant",
+                (5, 11): "Plant",
+                (9, 11): "Plant",
+                (11, 7): "Garden chair",
+                (11, 8): "Garden table",
+                (11, 9): "Garden chair",
+            },
+        )
+
+
+class PetrifiedTomcatTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.case = petrified_tomcat.CASE
+        cls.plan = cls.case.puzzle.plan
+        cls.positions = solved(cls.case)[0]
+
+    def test_mina_and_simon_join_the_nine_from_the_first_case(self):
+        names = [character.name for character in self.case.puzzle.cast]
+        first = [character.name for character in lifeless_cat.CASE.puzzle.cast]
+        self.assertEqual(names, first + ["Mina", "Simon"])
+
+    def test_berlioz_is_the_victim_and_lies_indoors(self):
+        self.assertEqual(self.case.puzzle.victim, "Berlioz")
+        self.assertNotEqual(self.plan.room_at(self.positions["Berlioz"]), TERRACE)
+
+    def test_the_hosts_are_both_out_on_the_terrace(self):
+        for host in self.case.hosts:
+            self.assertEqual(self.plan.room_at(self.positions[host]), TERRACE, host)
+
+    def test_the_culprit_is_a_person(self):
+        guilty = culprit(self.case.puzzle, self.positions)
+        people = [character.name for character in self.case.puzzle.cast if not character.is_cat]
+        self.assertIn(guilty, people)
 
 
 if __name__ == "__main__":

@@ -63,6 +63,14 @@ class GameDataTest(unittest.TestCase):
         self.assertIn("Primer negibne mačke", page)
         self.assertIn('data-language="sl"', page)
 
+    def test_every_case_can_be_drawn_in_both_languages(self):
+        for case in CASES:
+            positions = solutions(case.puzzle, limit=2)[0]
+            page = document(case, positions)
+            self.assertEqual(page.count('class="cell"'), len(case.puzzle.plan.cells), case.key)
+            self.assertEqual(page.count(' lang="en"'), page.count(' lang="sl"') + 1, case.key)
+            self.assertEqual(page.count('class="pick"'), len(case.puzzle.cast), case.key)
+
     def test_slovenian_can_say_where_anyone_is(self):
         rooms, cat_places = set(), set()
         for case in CASES:

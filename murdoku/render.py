@@ -6,7 +6,7 @@ from html import escape
 from murdoku.art import FURNITURE_ART, INK, face, paw
 from murdoku.game import cell_key, cell_kind, game_data, game_script
 from murdoku.case import TITLE
-from murdoku.grid import BLOCKED, CAT_SPOT
+from murdoku.grid import BLOCKED, CAT_SPOT, TERRACE
 from murdoku.slovenian import AND, IN_ROOM, ON_FURNITURE, ON_THE_FLOOR, SLOVENIAN
 from murdoku.solver import culprit
 
@@ -15,7 +15,8 @@ MARGIN = 12
 INSET = 6
 COMIC_FONT = "'Chalkboard SE', 'Comic Sans MS', 'Marker Felt', cursive"
 
-TILED = ("T", "K", "W")
+TILED = ("T", "K", "W", TERRACE)
+TABLES = ("Dining table", "Garden table")
 ROOM_TINTS = {
     "N": "#f0cf9a",
     "B": "#e9c4a0",
@@ -26,6 +27,7 @@ ROOM_TINTS = {
     "W": "#d5ecdf",
     "S": "#f2c9a0",
     "L": "#f5d58e",
+    TERRACE: "#d7d9d3",
 }
 
 TOKEN_COLOURS = {
@@ -38,6 +40,8 @@ TOKEN_COLOURS = {
     "Žana": "#d9432f",
     "Brin": "#12a3a3",
     "Ole": "#b39a12",
+    "Mina": "#8a5a2b",
+    "Simon": "#6f9c1f",
 }
 
 SIDES = {"N": (-1, 0), "S": (1, 0), "W": (0, -1), "E": (0, 1)}
@@ -117,9 +121,9 @@ def _joins(plan, cell):
     }
 
 
-def _toward(plan, cell, name):
+def _toward(plan, cell, names):
     for side, (d_row, d_col) in SIDES.items():
-        if plan.furniture_name((cell[0] + d_row, cell[1] + d_col)) == name:
+        if plan.furniture_name((cell[0] + d_row, cell[1] + d_col)) in names:
             return side
     return None
 
@@ -151,7 +155,7 @@ def _furniture(plan, occupied):
                 height,
                 cell=cell,
                 joins=_joins(plan, cell),
-                toward=_toward(plan, cell, "Dining table"),
+                toward=_toward(plan, cell, TABLES),
             )
         )
         if piece.kind == BLOCKED:
@@ -201,15 +205,25 @@ def _door_sills(plan):
     return "".join(parts)
 
 
+def _railing(segments):
+    path = " ".join(segments)
+    return (
+        f'<path d="{path}" stroke="{INK}" stroke-width="4" stroke-linecap="round" fill="none"/>'
+        f'<path d="{path}" stroke="#cfd6da" stroke-width="1.6" stroke-linecap="round" fill="none"/>'
+    )
+
+
 def _walls(plan):
-    segments = []
+    """Walls around every room, and a railing where the terrace ends in thin air."""
+    segments, railing = [], []
     for cell in plan.cells:
         for side, (d_row, d_col) in SIDES.items():
             other = (cell[0] + d_row, cell[1] + d_col)
             if plan.room_at(other) == plan.room_at(cell) or _is_door(plan, cell, other):
                 continue
             x1, y1, x2, y2 = _edge(cell, side)
-            segments.append(f"M{x1} {y1} L{x2} {y2}")
+            open_air = plan.room_at(cell) == TERRACE and plan.room_at(other) is None
+            (railing if open_air else segments).append(f"M{x1} {y1} L{x2} {y2}")
     path = " ".join(segments)
     shadow = (
         f'<path d="{path}" transform="translate(2.5 3.5)" stroke="{INK}" stroke-width="5.5" '
@@ -222,7 +236,7 @@ def _walls(plan):
         )
         for cell, side in plan.windows
     )
-    return [shadow, _door_sills(plan), ink, windows]
+    return [shadow, _door_sills(plan), ink, windows] + ([_railing(railing)] if railing else [])
 
 
 def _room_labels(plan):

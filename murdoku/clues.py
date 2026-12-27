@@ -32,3 +32,36 @@ def shares_room_with_any(plan, who, others):
         return any(plan.room_at(positions[other]) == room for other in others)
 
     return check
+
+
+def in_room(plan, room):
+    return lambda cell: plan.room_at(cell) == room
+
+
+def outside_room(plan, room):
+    return lambda cell: plan.room_at(cell) != room
+
+
+def on_any(plan, names):
+    return lambda cell: plan.furniture_name(cell) in names
+
+
+def westernmost():
+    """Further west than everybody else: with one character in every column, that is column 1."""
+    return lambda cell: cell[1] == 1
+
+
+def east_of(who, other):
+    return lambda positions: positions[who][1] > positions[other][1]
+
+
+def every(*checks):
+    return lambda positions: all(check(positions) for check in checks)
+
+
+def alone_in_room(plan, who):
+    def check(positions):
+        room = plan.room_at(positions[who])
+        return all(plan.room_at(cell) != room for name, cell in positions.items() if name != who)
+
+    return check

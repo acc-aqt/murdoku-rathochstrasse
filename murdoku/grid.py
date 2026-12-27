@@ -162,3 +162,67 @@ FLAT = Plan(
     room_labels=FLAT_ROOM_LABELS,
     compass=(8.25, 0.85),
 )
+
+TERRACE = "X"
+
+# Cells of the flat's own square that lie outside its walls and are paved: the corner
+# north-east of the bedroom, the strip east of the living room and the office balcony.
+PAVED_GAPS = ((1, 8), (1, 9), (2, 8), (2, 9), (3, 9), (8, 9), (9, 9), (9, 1), (9, 2), (9, 3))
+
+# In the cells of the flat, before it is moved one row south and one column east.
+TERRACE_DOORS = (
+    ((1, 5), (0, 5)),
+    ((5, 9), (5, 10)),
+    ((6, 9), (6, 10)),
+    ((9, 5), (10, 5)),
+    ((8, 2), (9, 2)),
+)
+
+TERRACE_FURNITURE = {
+    (0, 3): Furniture("Plant", BLOCKED),
+    (0, 8): Furniture("Plant", BLOCKED),
+    (4, 10): Furniture("Plant", BLOCKED),
+    (8, 10): Furniture("Plant", BLOCKED),
+    (10, 6): Furniture("Garden chair", SEAT),
+    (10, 7): Furniture("Garden table", CAT_SPOT),
+    (10, 8): Furniture("Garden chair", SEAT),
+}
+
+
+def _moved(cell):
+    return cell[0] + 1, cell[1] + 1
+
+
+def _with_terrace(flat):
+    """The flat with a terrace along its north, east and south side, as one room.
+
+    The board grows by a row in the north and south and a column in the east and west.
+    Nothing is in the west but the two ends of the north and south strips.
+    """
+    width = flat.size + 2
+    rows = [list(TERRACE * width)]
+    rows += [list("." + row + TERRACE) for row in flat.room_rows]
+    rows += [list(TERRACE * width)]
+    for row, col in map(_moved, PAVED_GAPS):
+        rows[row - 1][col - 1] = TERRACE
+    doors = tuple((_moved(cell), _moved(other)) for cell, other in flat.doors + TERRACE_DOORS)
+    opened = {(_moved(cell), _moved(other)) for cell, other in TERRACE_DOORS}
+    sides = {"N": (-1, 0), "S": (1, 0), "W": (0, -1), "E": (0, 1)}
+    windows = tuple(
+        (cell, side)
+        for cell, side in ((_moved(cell), side) for cell, side in flat.windows)
+        if (cell, (cell[0] + sides[side][0], cell[1] + sides[side][1])) not in opened
+    )
+    furniture = {**flat.furniture, **TERRACE_FURNITURE}
+    return Plan(
+        room_rows=tuple("".join(row) for row in rows),
+        room_names={**flat.room_names, TERRACE: "Terrace"},
+        furniture={_moved(cell): piece for cell, piece in furniture.items()},
+        doors=doors,
+        windows=windows,
+        room_labels={**{room: _moved(cell) for room, cell in flat.room_labels.items()}, TERRACE: (1, 1)},
+        compass=(2.5, 5.0),
+    )
+
+
+FLAT_WITH_TERRACE = _with_terrace(FLAT)

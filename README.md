@@ -14,9 +14,10 @@ python3 -m unittest         # checks the clues give exactly one solution, and th
 node --test tests/game_logic.test.js   # checks the rules of the game board
 ```
 
-- `murdoku/grid.py`: the flat as a plan of rooms, furniture, doors and windows.
+- `murdoku/grid.py`: the flat as a plan of rooms, furniture, doors and windows, alone and with the terrace around it.
 - `murdoku/case.py`, `murdoku/cases.py`: what a case is made of, and the list of cases.
 - `murdoku/lifeless_cat.py`: the cast, the clues and the texts of the first case.
+- `murdoku/petrified_tomcat.py`: the second case, on the flat with its terrace and eleven characters.
 - `murdoku/slovenian.py`: the Slovenian for every English text; the page carries both and a toggle.
 - `murdoku/solver.py`: finds every placement that fits the rules and clues.
 - `murdoku/render.py`, `murdoku/art.py`: draw the page and the comic artwork.
