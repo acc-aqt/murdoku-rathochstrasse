@@ -5,25 +5,13 @@ from html import escape
 
 from murdoku.art import FURNITURE_ART, INK, face, paw
 from murdoku.game import cell_key, cell_kind, game_data, game_script
-from murdoku.grid import (
-    BLOCKED,
-    CAT_SPOT,
-    CELLS,
-    DOORS,
-    FURNITURE,
-    ROOM_NAMES,
-    SIZE,
-    WINDOWS,
-    furniture_name,
-    room_at,
-)
-from murdoku.puzzle import CAST, CLUES, HOSTS, INTRO, PUZZLE, REVEAL, RULES, SUBTITLE, TITLE
+from murdoku.case import TITLE
+from murdoku.grid import BLOCKED, CAT_SPOT
 from murdoku.slovenian import AND, IN_ROOM, ON_FURNITURE, ON_THE_FLOOR, SLOVENIAN
 from murdoku.solver import culprit
 
 CELL = 56
 MARGIN = 12
-PLAN = SIZE * CELL + 2 * MARGIN
 INSET = 6
 COMIC_FONT = "'Chalkboard SE', 'Comic Sans MS', 'Marker Felt', cursive"
 
@@ -38,18 +26,6 @@ ROOM_TINTS = {
     "W": "#d5ecdf",
     "S": "#f2c9a0",
     "L": "#f5d58e",
-}
-
-ROOM_LABEL_CELLS = {
-    "N": (3, 1),
-    "B": (1, 4),
-    "C": (3, 4),
-    "T": (3, 5),
-    "K": (5, 6),
-    "H": (5, 4),
-    "W": (6, 2),
-    "S": (7, 2),
-    "L": (7, 5),
 }
 
 TOKEN_COLOURS = {
@@ -93,6 +69,10 @@ DEFS = f"""<defs>
 </defs>"""
 
 
+def _width(plan):
+    return plan.size * CELL + 2 * MARGIN
+
+
 def _corner(cell):
     row, col = cell
     return MARGIN + (col - 1) * CELL, MARGIN + (row - 1) * CELL
@@ -108,15 +88,15 @@ def _edge(cell, side):
     }[side]
 
 
-def _is_door(cell, other):
-    return (cell, other) in DOORS or (other, cell) in DOORS
+def _is_door(plan, cell, other):
+    return (cell, other) in plan.doors or (other, cell) in plan.doors
 
 
-def _floor():
+def _floor(plan):
     parts = []
-    for cell in CELLS:
+    for cell in plan.cells:
         x, y = _corner(cell)
-        room = room_at(cell)
+        room = plan.room_at(cell)
         texture = "tiles" if room in TILED else "planks"
         box = f'x="{x}" y="{y}" width="{CELL}" height="{CELL}"'
         parts.append(f'<rect {box} fill="{ROOM_TINTS[room]}"/><rect {box} fill="url(#{texture})"/>')
@@ -127,26 +107,26 @@ def _floor():
     return parts
 
 
-def _joins(cell):
+def _joins(plan, cell):
     """Sides on which the same piece of furniture continues into the next cell."""
-    name = furniture_name(cell)
+    name = plan.furniture_name(cell)
     return {
         side
         for side, (d_row, d_col) in SIDES.items()
-        if furniture_name((cell[0] + d_row, cell[1] + d_col)) == name
+        if plan.furniture_name((cell[0] + d_row, cell[1] + d_col)) == name
     }
 
 
-def _toward(cell, name):
+def _toward(plan, cell, name):
     for side, (d_row, d_col) in SIDES.items():
-        if furniture_name((cell[0] + d_row, cell[1] + d_col)) == name:
+        if plan.furniture_name((cell[0] + d_row, cell[1] + d_col)) == name:
             return side
     return None
 
 
-def _furniture_box(cell):
+def _furniture_box(plan, cell):
     x, y = _corner(cell)
-    joins = _joins(cell)
+    joins = _joins(plan, cell)
     left = x + (0 if "W" in joins else INSET)
     top = y + (0 if "N" in joins else INSET)
     right = x + CELL - (0 if "E" in joins else INSET)
@@ -154,11 +134,11 @@ def _furniture_box(cell):
     return left, top, right - left, bottom - top
 
 
-def _furniture(occupied):
+def _furniture(plan, occupied):
     shadows, drawings, labels = [], [], []
-    for cell, piece in FURNITURE.items():
+    for cell, piece in plan.furniture.items():
         x, y = _corner(cell)
-        left, top, width, height = _furniture_box(cell)
+        left, top, width, height = _furniture_box(plan, cell)
         shadows.append(
             f'<rect x="{left + 3}" y="{top + 4}" width="{width}" height="{height}" rx="5" '
             f'fill="{INK}" opacity="0.28"/>'
@@ -170,8 +150,8 @@ def _furniture(occupied):
                 width,
                 height,
                 cell=cell,
-                joins=_joins(cell),
-                toward=_toward(cell, "Dining table"),
+                joins=_joins(plan, cell),
+                toward=_toward(plan, cell, "Dining table"),
             )
         )
         if piece.kind == BLOCKED:
@@ -204,10 +184,10 @@ def _labels(x, y, english, slovenian, **look):
     return _label(x, y, english, language="en", **look) + _label(x, y, slovenian, language="sl", **look)
 
 
-def _door_sills():
+def _door_sills(plan):
     """A wooden sill across every door, so a gap in the wall still shows where a room ends."""
     parts = []
-    for cell, other in DOORS:
+    for cell, other in plan.doors:
         side = next(
             side
             for side, (d_row, d_col) in SIDES.items()
@@ -221,12 +201,12 @@ def _door_sills():
     return "".join(parts)
 
 
-def _walls():
+def _walls(plan):
     segments = []
-    for cell in CELLS:
+    for cell in plan.cells:
         for side, (d_row, d_col) in SIDES.items():
             other = (cell[0] + d_row, cell[1] + d_col)
-            if room_at(other) == room_at(cell) or _is_door(cell, other):
+            if plan.room_at(other) == plan.room_at(cell) or _is_door(plan, cell, other):
                 continue
             x1, y1, x2, y2 = _edge(cell, side)
             segments.append(f"M{x1} {y1} L{x2} {y2}")
@@ -240,16 +220,16 @@ def _walls():
         '<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="#8fd3f7" stroke-width="2.4"/>'.format(
             *_edge(cell, side)
         )
-        for cell, side in WINDOWS
+        for cell, side in plan.windows
     )
-    return [shadow, _door_sills(), ink, windows]
+    return [shadow, _door_sills(plan), ink, windows]
 
 
-def _room_labels():
+def _room_labels(plan):
     parts = []
-    for room, cell in ROOM_LABEL_CELLS.items():
+    for room, cell in plan.room_labels.items():
         x, y = _corner(cell)
-        name = ROOM_NAMES[room]
+        name = plan.room_names[room]
         look = {"size": 7.4, "anchor": "start", "colour": "#7a3b12"}
         parts.append(_labels(x + 5, y + 12, name.upper(), SLOVENIAN[name].upper(), **look))
     return parts
@@ -259,9 +239,8 @@ def _token(character, cx, cy, radius, asleep=False):
     return face(character.name, cx, cy, radius, TOKEN_COLOURS[character.name], character.is_cat, asleep)
 
 
-def _token_drawing(character):
+def _token_drawing(character, asleep):
     """A character's playing piece, drawn around the centre of its cell at (0, 0)."""
-    asleep = character.name == PUZZLE.victim
     parts = [
         f'<circle cx="2" cy="0" r="19" fill="{INK}" opacity="0.3"/>',
         f'<circle cx="0" cy="-3" r="20.5" fill="#fff" stroke="{INK}" stroke-width="2"/>',
@@ -273,21 +252,21 @@ def _token_drawing(character):
     return "".join(parts)
 
 
-def _tokens(positions):
+def _tokens(puzzle, positions):
     parts = []
-    for character in CAST:
+    for character in puzzle.cast:
         x, y = _corner(positions[character.name])
-        parts.append(
-            f'<g transform="translate({x + CELL / 2} {y + CELL / 2})">{_token_drawing(character)}</g>'
-        )
+        drawing = _token_drawing(character, character.name == puzzle.victim)
+        parts.append(f'<g transform="translate({x + CELL / 2} {y + CELL / 2})">{drawing}</g>')
     return parts
 
 
-def _token_defs():
+def _token_defs(puzzle):
     pieces = "".join(
-        f'<g id="token-{escape(character.name)}">{_token_drawing(character)}</g>'
+        f'<g id="token-{escape(character.name)}">'
+        f"{_token_drawing(character, character.name == puzzle.victim)}</g>"
         f'<g id="note-{escape(character.name)}">{_note_drawing(character)}</g>'
-        for character in CAST
+        for character in puzzle.cast
     )
     return f"<defs>{pieces}</defs>"
 
@@ -301,19 +280,19 @@ def _note_drawing(character):
     )
 
 
-def _click_targets():
+def _click_targets(plan):
     parts = []
-    for cell in CELLS:
+    for cell in plan.cells:
         x, y = _corner(cell)
         parts.append(
             f'<rect class="cell" x="{x}" y="{y}" width="{CELL}" height="{CELL}" '
-            f'data-cell="{cell_key(cell)}" data-kind="{cell_kind(cell)}"/>'
+            f'data-cell="{cell_key(cell)}" data-kind="{cell_kind(plan, cell)}"/>'
         )
     return parts
 
 
-def _compass():
-    x, y = PLAN - MARGIN - CELL * 0.75, MARGIN + CELL * 0.85
+def _compass(plan):
+    x, y = (MARGIN + CELL * offset for offset in plan.compass)
     return (
         f'<circle cx="{x}" cy="{y}" r="19" fill="#fff" stroke="{INK}" stroke-width="2"/>'
         f'<path d="M{x} {y - 15} l7 20 l-7 -5 l-7 5 z" fill="#e03c31" stroke="{INK}" '
@@ -322,30 +301,31 @@ def _compass():
     )
 
 
-def plan_svg(positions=None):
+def plan_svg(puzzle, positions=None):
     """The plan with everyone on it, or without positions the empty, clickable board."""
-    shadows, drawings, labels = _furniture(occupied=set((positions or {}).values()))
-    wobbly = shadows + drawings + _walls()
+    plan = puzzle.plan
+    shadows, drawings, labels = _furniture(plan, occupied=set((positions or {}).values()))
+    wobbly = shadows + drawings + _walls(plan)
     if positions:
-        pieces = _tokens(positions)
+        pieces = _tokens(puzzle, positions)
         on_top = []
     else:
-        pieces = [_token_defs(), '<g id="marks"></g>', '<g id="notes"></g>', '<g id="tokens"></g>']
-        on_top = _click_targets()
-    crisp = labels + pieces + _room_labels() + [_compass()] + on_top
+        pieces = [_token_defs(puzzle), '<g id="marks"></g>', '<g id="notes"></g>', '<g id="tokens"></g>']
+        on_top = _click_targets(plan)
+    crisp = labels + pieces + _room_labels(plan) + [_compass(plan)] + on_top
+    width = _width(plan)
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {PLAN} {PLAN}" '
-        f'width="{PLAN}" height="{PLAN}" font-family="{COMIC_FONT}">'
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {width}" '
+        f'width="{width}" height="{width}" font-family="{COMIC_FONT}">'
         + DEFS
-        + "".join(_floor())
+        + "".join(_floor(plan))
         + f'<g filter="url(#wobble)">{"".join(wobbly)}</g>'
         + "".join(crisp)
         + "</svg>"
     )
 
 
-def _portrait(character):
-    asleep = character.name == PUZZLE.victim
+def _portrait(character, asleep):
     return (
         '<svg class="portrait" viewBox="0 0 44 44" width="38" height="38">'
         f'<circle cx="22" cy="23" r="20" fill="#fff" stroke="{INK}" stroke-width="2"/>'
@@ -354,26 +334,28 @@ def _portrait(character):
     )
 
 
-def _statements():
-    clue_of = {clue.who: _both(clue.text) for clue in CLUES}
+def _statements(puzzle):
+    clue_of = {clue.who: _both(clue.text) for clue in puzzle.clues}
     cards = []
-    for character in CAST:
+    for character in puzzle.cast:
         no_statement = _pair(
             NO_STATEMENT.format(name=character.name),
             SLOVENIAN[NO_STATEMENT].format(name=character.name),
         )
         cards.append(
-            f'<div class="statement" data-name="{escape(character.name)}">{_portrait(character)}'
+            f'<div class="statement" data-name="{escape(character.name)}">'
+            f"{_portrait(character, character.name == puzzle.victim)}"
             f'<div class="bubble">{clue_of.get(character.name, no_statement)}</div></div>'
         )
     return "".join(cards)
 
 
-def _tray():
+def _tray(puzzle):
     picks = "".join(
         f'<button type="button" class="pick" data-name="{escape(character.name)}">'
-        f"{_portrait(character)}<span>{escape(character.name)}</span></button>"
-        for character in CAST
+        f"{_portrait(character, character.name == puzzle.victim)}"
+        f"<span>{escape(character.name)}</span></button>"
+        for character in puzzle.cast
     )
     return (
         '<div class="game">'
@@ -401,22 +383,23 @@ def _legend():
     )
 
 
-def _reveal(positions):
-    victim_cell = positions[PUZZLE.victim]
-    spot = furniture_name(victim_cell)
-    room = ROOM_NAMES[room_at(victim_cell)]
-    hosts_room = ROOM_NAMES[room_at(positions[HOSTS[0]])]
+def _reveal(case, positions):
+    puzzle, plan = case.puzzle, case.puzzle.plan
+    victim_cell = positions[puzzle.victim]
+    spot = plan.furniture_name(victim_cell)
+    room = plan.room_names[plan.room_at(victim_cell)]
+    hosts_room = plan.room_names[plan.room_at(positions[case.hosts[0]])]
     where = f"on the {spot.lower()} in the {room}" if spot else f"on the floor of the {room}"
-    english = REVEAL.format(
+    english = case.reveal.format(
         where=where,
-        culprit=culprit(PUZZLE, positions),
-        hosts=" and ".join(HOSTS),
+        culprit=culprit(puzzle, positions),
+        hosts=" and ".join(case.hosts),
         hosts_room=hosts_room.lower(),
     )
-    slovenian = SLOVENIAN[REVEAL].format(
+    slovenian = SLOVENIAN[case.reveal].format(
         where=f"{ON_FURNITURE[spot] if spot else ON_THE_FLOOR} {IN_ROOM[room]}",
-        culprit=culprit(PUZZLE, positions),
-        hosts=f" {AND} ".join(HOSTS),
+        culprit=culprit(puzzle, positions),
+        hosts=f" {AND} ".join(case.hosts),
         hosts_room=IN_ROOM[hosts_room],
     )
     return _pair(english, slovenian)
@@ -527,17 +510,18 @@ html[lang="en"] [lang="sl"], html[lang="sl"] [lang="en"] {{ display: none; }}
 """
 
 
-def _banner(heading, burst):
+def _banner(case, heading, burst):
     return (
         '<header class="banner panel">'
-        f"<div><h1>{_both(heading)}</h1><h2>{_both(SUBTITLE)}</h2></div>"
+        f"<div><h1>{_both(heading)}</h1><h2>{_both(case.subtitle)}</h2></div>"
         f'<div class="burst">{_both(burst)}</div>'
         "</header>"
     )
 
 
-def document(positions):
-    rules = "".join(f"<li>{_both(rule)}</li>" for rule in RULES)
+def document(case, positions):
+    puzzle = case.puzzle
+    rules = "".join(f"<li>{_both(rule)}</li>" for rule in case.rules)
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -548,23 +532,23 @@ def document(positions):
 <body>
 <section class="page play">
 {_language_switch()}
-{_banner(TITLE, "WHO\nDID IT?!")}
-<p class="caption panel">{_both(INTRO)}</p>
-{_tray()}
-<div class="plan panel" id="play-plan">{plan_svg()}</div>
+{_banner(case, TITLE, "WHO\nDID IT?!")}
+<p class="caption panel">{_both(case.intro)}</p>
+{_tray(puzzle)}
+<div class="plan panel" id="play-plan">{plan_svg(puzzle)}</div>
 {_legend()}
 <div class="columns">
 <div class="rules panel"><h3>{_both("The rules")}</h3><ol>{rules}</ol></div>
-<div class="statements">{_statements()}</div>
+<div class="statements">{_statements(puzzle)}</div>
 </div>
 </section>
 <section class="page solution" id="solution">
-{_banner("Case closed!", "NOT A\nMURDER!")}
-<div class="plan panel">{plan_svg(positions)}</div>
-<p class="reveal panel">{_reveal(positions)}</p>
+{_banner(case, "Case closed!", "NOT A\nMURDER!")}
+<div class="plan panel">{plan_svg(puzzle, positions)}</div>
+<p class="reveal panel">{_reveal(case, positions)}</p>
 <div class="game"><div class="controls"><button type="button" class="action start-over">{_both("Play again")}</button></div></div>
 </section>
-<script id="game-data" type="application/json">{json.dumps(game_data(positions))}</script>
+<script id="game-data" type="application/json">{json.dumps(game_data(case, positions))}</script>
 <script>{game_script()}</script>
 </body>
 </html>

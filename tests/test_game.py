@@ -2,30 +2,35 @@ import base64
 import json
 import unittest
 
+from murdoku.cases import CASES
 from murdoku.game import cell_key, cell_kind, game_data, game_script
-from murdoku.grid import CELLS, FURNITURE, ROOM_NAMES, can_stand
-from murdoku.puzzle import CAST, PUZZLE
 from murdoku.render import document
 from murdoku.slovenian import IN_ROOM, ON_FURNITURE
 from murdoku.solver import culprit, solutions
+
+CASE = CASES[0]
+PUZZLE = CASE.puzzle
+PLAN = PUZZLE.plan
 
 
 class GameDataTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.positions = solutions(PUZZLE, limit=2)[0]
-        cls.data = game_data(cls.positions)
+        cls.data = game_data(CASE, cls.positions)
 
     def test_cell_kinds_agree_with_the_placement_rules(self):
-        for cell in CELLS:
-            kind = cell_kind(cell)
-            self.assertEqual(kind != "blocked" and kind != "cat", can_stand(cell, is_cat=False), cell)
-            self.assertEqual(kind != "blocked", can_stand(cell, is_cat=True), cell)
+        for case in CASES:
+            plan = case.puzzle.plan
+            for cell in plan.cells:
+                kind = cell_kind(plan, cell)
+                self.assertEqual(kind not in ("blocked", "cat"), plan.can_stand(cell, is_cat=False), cell)
+                self.assertEqual(kind != "blocked", plan.can_stand(cell, is_cat=True), cell)
 
     def test_lists_the_cast_with_who_is_a_cat(self):
         self.assertEqual(
             self.data["cast"],
-            [{"name": c.name, "isCat": c.is_cat} for c in CAST],
+            [{"name": c.name, "isCat": c.is_cat} for c in PUZZLE.cast],
         )
         self.assertEqual(self.data["victim"], PUZZLE.victim)
 
@@ -44,23 +49,29 @@ class GameDataTest(unittest.TestCase):
         moved = dict(self.positions)
         first, second = list(moved)[:2]
         moved[first], moved[second] = moved[second], moved[first]
-        self.assertNotEqual(game_data(moved)["puzzleId"], self.data["puzzleId"])
+        self.assertNotEqual(game_data(CASE, moved)["puzzleId"], self.data["puzzleId"])
 
     def test_the_document_carries_the_game(self):
-        page = document(self.positions)
+        page = document(CASE, self.positions)
         self.assertIn('id="game-data"', page)
         self.assertIn(game_script(), page)
-        self.assertEqual(page.count('class="cell"'), len(CELLS))
+        self.assertEqual(page.count('class="cell"'), len(PLAN.cells))
 
     def test_the_document_says_everything_in_both_languages(self):
-        page = document(self.positions)
+        page = document(CASE, self.positions)
         self.assertEqual(page.count(' lang="en"'), page.count(' lang="sl"') + 1)
         self.assertIn("Primer negibne mačke", page)
         self.assertIn('data-language="sl"', page)
 
     def test_slovenian_can_say_where_anyone_is(self):
-        self.assertEqual(set(IN_ROOM), set(ROOM_NAMES.values()))
-        cat_places = {piece.name for cell, piece in FURNITURE.items() if can_stand(cell, is_cat=True)}
+        rooms, cat_places = set(), set()
+        for case in CASES:
+            plan = case.puzzle.plan
+            rooms |= set(plan.room_names.values())
+            cat_places |= {
+                piece.name for cell, piece in plan.furniture.items() if plan.can_stand(cell, is_cat=True)
+            }
+        self.assertEqual(set(IN_ROOM), rooms)
         self.assertEqual(set(ON_FURNITURE), cat_places)
 
 

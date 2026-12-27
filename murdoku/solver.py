@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from murdoku.grid import CELLS, can_stand, room_at
+from murdoku.grid import Plan
 
 
 @dataclass(frozen=True)
@@ -29,19 +29,20 @@ class Clue:
 
 @dataclass(frozen=True)
 class Puzzle:
+    plan: Plan
     cast: tuple
     victim: str
     clues: tuple
 
 
-def occupants(positions, room):
-    return [name for name, cell in positions.items() if room_at(cell) == room]
+def occupants(plan, positions, room):
+    return [name for name, cell in positions.items() if plan.room_at(cell) == room]
 
 
 def culprit(puzzle, positions):
     """The one character alone in a room with the victim, or None."""
-    room = room_at(positions[puzzle.victim])
-    others = [name for name in occupants(positions, room) if name != puzzle.victim]
+    room = puzzle.plan.room_at(positions[puzzle.victim])
+    others = [name for name in occupants(puzzle.plan, positions, room) if name != puzzle.victim]
     return others[0] if len(others) == 1 else None
 
 
@@ -53,8 +54,8 @@ def _domain(puzzle, character):
     ]
     return [
         cell
-        for cell in CELLS
-        if can_stand(cell, character.is_cat) and all(test(cell) for test in cell_tests)
+        for cell in puzzle.plan.cells
+        if puzzle.plan.can_stand(cell, character.is_cat) and all(test(cell) for test in cell_tests)
     ]
 
 
