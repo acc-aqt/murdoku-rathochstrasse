@@ -2,6 +2,7 @@
 
 Murdoku logic puzzles set in the flat, with one character per row and column. Case 1 puts nine
 characters on the 9×9 flat. Case 2 adds the terrace around it: eleven characters on an 11×11 plan.
+Case 3 is a summer barbecue on the same plan, with the terrace furnished for it.
 
 The output is one HTML file holding every case. In a browser it is a game: choose a case, pick a
 character, click a square, press Check, then accuse the culprit. The solution stays hidden until
@@ -16,10 +17,11 @@ python3 -m unittest         # checks every case has exactly one solution, and th
 node --test tests/game_logic.test.js   # checks the rules of the game board
 ```
 
-- `murdoku/grid.py`: the flat as a plan of rooms, furniture, doors and windows, alone and with the terrace around it.
+- `murdoku/grid.py`: the flat as a plan of rooms, furniture, doors and windows, alone, with the terrace around it, and with that terrace set for summer.
 - `murdoku/case.py`, `murdoku/cases.py`: what a case is made of, and the list of cases.
 - `murdoku/lifeless_cat.py`: the cast, the clues and the texts of the first case.
 - `murdoku/petrified_tomcat.py`: the second case, on the flat with its terrace and eleven characters.
+- `murdoku/horizontal_host.py`: the third case, the same eleven at a barbecue, with clues that relate and count characters.
 - `murdoku/slovenian.py`: the Slovenian for every English text; the page carries both and a toggle.
 - `murdoku/solver.py`: finds every placement that fits the rules and clues.
 - `murdoku/render.py`, `murdoku/art.py`: draw the page and the comic artwork.

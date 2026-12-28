@@ -191,11 +191,21 @@ TERRACE_FURNITURE = {
 }
 
 
+# What the barbecue adds to the terrace, in the cells of the flat like the furniture above.
+BARBECUE_FURNITURE = {
+    (1, 8): Furniture("Sun lounger", SEAT),
+    (1, 9): Furniture("Parasol", BLOCKED),
+    (1, 10): Furniture("Sun lounger", SEAT),
+    (9, 2): Furniture("Drinks cooler", CAT_SPOT),
+    (10, 3): Furniture("Grill", BLOCKED),
+}
+
+
 def _moved(cell):
     return cell[0] + 1, cell[1] + 1
 
 
-def _with_terrace(flat):
+def _with_terrace(flat, terrace_furniture):
     """The flat with a terrace along its north, east and south side, as one room.
 
     The board grows by a row in the north and south and a column in the east and west.
@@ -214,7 +224,7 @@ def _with_terrace(flat):
         for cell, side in ((_moved(cell), side) for cell, side in flat.windows)
         if (cell, (cell[0] + SIDES[side][0], cell[1] + SIDES[side][1])) not in opened
     )
-    furniture = {**flat.furniture, **TERRACE_FURNITURE}
+    furniture = {**flat.furniture, **terrace_furniture}
     return Plan(
         room_rows=tuple("".join(row) for row in rows),
         room_names={**flat.room_names, TERRACE: "Terrace"},
@@ -226,4 +236,5 @@ def _with_terrace(flat):
     )
 
 
-FLAT_WITH_TERRACE = _with_terrace(FLAT)
+FLAT_WITH_TERRACE = _with_terrace(FLAT, TERRACE_FURNITURE)
+SUMMER_TERRACE = _with_terrace(FLAT, {**TERRACE_FURNITURE, **BARBECUE_FURNITURE})

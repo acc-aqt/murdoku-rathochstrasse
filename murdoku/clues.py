@@ -65,3 +65,26 @@ def alone_in_room(plan, who):
         return all(plan.room_at(cell) != room for name, cell in positions.items() if name != who)
 
     return check
+
+
+def diagonal_to(who, other):
+    """On a cell touching the other's cell at a corner, whatever walls lie between."""
+
+    def check(positions):
+        (row, col), (other_row, other_col) = positions[who], positions[other]
+        return abs(row - other_row) == 1 and abs(col - other_col) == 1
+
+    return check
+
+
+def columns_east_of(who, other, count):
+    return lambda positions: positions[who][1] - positions[other][1] == count
+
+
+def rows_south_of(who, other, count):
+    return lambda positions: positions[who][0] - positions[other][0] == count
+
+
+def people_in_room(plan, room, count, people):
+    """Exactly count of the people are in the room. The caller leaves the cats out of people."""
+    return lambda positions: sum(plan.room_at(positions[name]) == room for name in people) == count

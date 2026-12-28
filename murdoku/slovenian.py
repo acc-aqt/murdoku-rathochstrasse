@@ -105,6 +105,60 @@ SLOVENIAN = {
         "Potem vstane, zazeha in odkoraka, kot da ni bilo nič. "
         "{hosts} sta ves čas zunaj na terasi, se poljubljata v novo leto in ne opazita ničesar."
     ),
+    # The case of the horizontal host
+    "The Case of the Horizontal Host": "Primer vodoravnega gostitelja",
+    "It is the hottest Saturday of the summer and the barbecue is in full swing. "
+    "The grill is smoking, the drinks are on ice, and Alex is found lying motionless. "
+    "Nobody admits to anything. "
+    "Work out where everyone was at that moment, and who was alone in a room with him.": (
+        "Najbolj vroča poletna sobota je in piknik z žarom je na vrhuncu. "
+        "Žar se kadi, pijača je na ledu, Alex pa leži negibno. "
+        "Nihče ničesar ne prizna. "
+        "Ugotovi, kje je bil kdo v tistem trenutku in kdo je bil z njim sam v sobi."
+    ),
+    "People stand on empty floor or sit on a seat "
+    "(sofa, bed, dining chair, garden chair, sun lounger, toilet, bath).": (
+        "Ljudje stojijo na praznih tleh ali sedijo na sedežu "
+        "(kavč, postelja, jedilni stol, vrtni stol, ležalnik, stranišče, kad)."
+    ),
+    "\"Diagonally next to\" means on a cell touching it at a corner, even through a wall.": (
+        "»Diagonalno ob« pomeni na polju, ki se ga dotika v vogalu, tudi skozi steno."
+    ),
+    "\"People\" never includes the cats.": "Mački nikoli ne sodita med »ljudi«.",
+    "The culprit is the one character who was alone in a room with Alex.": (
+        "Krivec je edini lik, ki je bil z Alexom sam v sobi."
+    ),
+    "Urška was in the kitchen, exactly three columns west of Sarah.": (
+        "Urška je bila v kuhinji, natanko tri stolpce zahodno od Sarah."
+    ),
+    "Berlioz was out on the terrace, exactly two columns west of Mathias.": (
+        "Berlioz je bil zunaj na terasi, natanko dva stolpca zahodno od Mathiasa."
+    ),
+    "Manouche was diagonally next to Sarah.": "Manouche je bila diagonalno ob Sarah.",
+    "Mathias was beside the grill.": "Mathias je bil ob žaru.",
+    "Sarah was lying on a sun lounger.": "Sarah je ležala na ležalniku.",
+    "Žana was alone in her room, with not even a cat, in the row directly south of Urška.": (
+        "Žana je bila sama v svoji sobi, brez ene same mačke, v vrstici tik južno od Urške."
+    ),
+    "Brin was one of exactly three people out on the terrace.": (
+        "Brin je bil eden od natanko treh ljudi zunaj na terasi."
+    ),
+    "Ole was in a room with a wardrobe, further north than Mina.": (
+        "Ole je bil v sobi z omaro, severneje od Mine."
+    ),
+    "Mina was exactly two columns east of Ole.": "Mina je bila natanko dva stolpca vzhodno od Oleja.",
+    "Simon was exactly two columns east of Alex.": "Simon je bil natanko dva stolpca vzhodno od Alexa.",
+    "Alex was {where}, and the only other one in the room was {culprit}. "
+    "But nobody laid a finger on him. {culprit} had cornered him with the holiday photos, "
+    "all four hundred of them, one by one, and somewhere around the third sunset Alex fell asleep "
+    "mid-sentence in the afternoon heat. He woke up the moment the sausages were done. "
+    "Urška saw it all from the kitchen and, for once, noticed everything. She let him sleep.": (
+        "Alex leži {where}, z njim v sobi pa je samo {culprit}. "
+        "A nihče mu ne skrivi niti lasu. {culprit} mu kaže fotografije s počitnic, "
+        "vseh štiristo, eno za drugo, in nekje pri tretjem sončnem zahodu Alex "
+        "sredi stavka zaspi v popoldanski vročini. Zbudi se v trenutku, ko so klobase pečene. "
+        "Urška vse to vidi iz kuhinje in tokrat opazi prav vse. Pusti ga spati."
+    ),
     # The page
     "WHO\nDID IT?!": "KDO JE\nBIL?!",
     "Case closed!": "Primer rešen!",
@@ -152,6 +206,10 @@ SLOVENIAN = {
     "Garden chair": "Vrtni stol",
     "Garden table": "Vrtna miza",
     "Plant": "Rastlina",
+    "Sun lounger": "Ležalnik",
+    "Parasol": "Sončnik",
+    "Drinks cooler": "Hladilna torba",
+    "Grill": "Žar",
 }
 
 AND = "in"
@@ -187,4 +245,6 @@ ON_FURNITURE = {
     "Cat tree": "na mačjem drevesu",
     "Garden chair": "na vrtnem stolu",
     "Garden table": "na vrtni mizi",
+    "Sun lounger": "na ležalniku",
+    "Drinks cooler": "na hladilni torbi",
 }

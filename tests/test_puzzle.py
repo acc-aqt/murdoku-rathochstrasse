@@ -1,9 +1,9 @@
 import unittest
 from dataclasses import replace
 
-from murdoku import lifeless_cat, petrified_tomcat
+from murdoku import horizontal_host, lifeless_cat, petrified_tomcat
 from murdoku.cases import CASES
-from murdoku.grid import FLAT, FLAT_WITH_TERRACE, TERRACE
+from murdoku.grid import FLAT, FLAT_WITH_TERRACE, SUMMER_TERRACE, TERRACE
 from murdoku.solver import culprit, occupants, solutions
 
 
@@ -135,6 +135,35 @@ class TerraceTest(unittest.TestCase):
         )
 
 
+class SummerTerraceTest(unittest.TestCase):
+    def test_only_the_terrace_furniture_differs_from_the_winter_plan(self):
+        added = {
+            cell: piece.name
+            for cell, piece in SUMMER_TERRACE.furniture.items()
+            if cell not in FLAT_WITH_TERRACE.furniture
+        }
+        self.assertEqual(
+            added,
+            {
+                (2, 9): "Sun lounger",
+                (2, 10): "Parasol",
+                (2, 11): "Sun lounger",
+                (10, 3): "Drinks cooler",
+                (11, 4): "Grill",
+            },
+        )
+        for cell, piece in FLAT_WITH_TERRACE.furniture.items():
+            self.assertEqual(SUMMER_TERRACE.furniture[cell], piece)
+        self.assertEqual(SUMMER_TERRACE.room_rows, FLAT_WITH_TERRACE.room_rows)
+
+    def test_people_can_lie_on_a_lounger_and_only_cats_sit_on_the_cooler(self):
+        self.assertTrue(SUMMER_TERRACE.can_stand((2, 9), is_cat=False))
+        self.assertFalse(SUMMER_TERRACE.can_stand((10, 3), is_cat=False))
+        self.assertTrue(SUMMER_TERRACE.can_stand((10, 3), is_cat=True))
+        for cell in ((2, 10), (11, 4)):
+            self.assertFalse(SUMMER_TERRACE.can_stand(cell, is_cat=True))
+
+
 class PetrifiedTomcatTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -159,6 +188,32 @@ class PetrifiedTomcatTest(unittest.TestCase):
         guilty = culprit(self.case.puzzle, self.positions)
         people = [character.name for character in self.case.puzzle.cast if not character.is_cat]
         self.assertIn(guilty, people)
+
+
+class HorizontalHostTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.case = horizontal_host.CASE
+        cls.plan = cls.case.puzzle.plan
+        cls.positions = solved(cls.case)[0]
+
+    def test_the_same_eleven_come_to_the_barbecue(self):
+        self.assertEqual(self.case.puzzle.cast, petrified_tomcat.CASE.puzzle.cast)
+
+    def test_alex_is_the_victim_and_lies_indoors(self):
+        self.assertEqual(self.case.puzzle.victim, "Alex")
+        self.assertNotEqual(self.plan.room_at(self.positions["Alex"]), TERRACE)
+
+    def test_urska_is_in_the_kitchen_as_the_reveal_says(self):
+        self.assertEqual(self.plan.room_names[self.plan.room_at(self.positions["Urška"])], "Kitchen")
+        self.assertIn("from the kitchen", self.case.reveal)
+
+    def test_three_people_are_out_on_the_terrace(self):
+        outside = [name for name in horizontal_host.PEOPLE if self.plan.room_at(self.positions[name]) == TERRACE]
+        self.assertEqual(len(outside), 3)
+
+    def test_the_culprit_is_a_person(self):
+        self.assertIn(culprit(self.case.puzzle, self.positions), horizontal_host.PEOPLE)
 
 
 if __name__ == "__main__":

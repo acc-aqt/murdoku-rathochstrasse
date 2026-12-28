@@ -1,6 +1,6 @@
 """The case of the petrified tomcat: New Year's Eve, with the terrace around the flat."""
 
-from murdoku.case import BESIDE_RULE, BLOCKED_RULE, CATS_RULE, Case
+from murdoku.case import BESIDE_RULE, BLOCKED_RULE, CATS_RULE, ELEVEN_RULE, TERRACE_RULE, Case
 from murdoku.clues import (
     alone_in_room,
     beside,
@@ -31,12 +31,12 @@ INTRO = (
 )
 
 RULES = (
-    "Place all eleven characters on the plan: exactly one in every row and one in every column.",
+    ELEVEN_RULE,
     "People stand on empty floor or sit on a seat (sofa, bed, dining chair, garden chair, toilet, bath).",
     CATS_RULE,
     BLOCKED_RULE,
     BESIDE_RULE,
-    "The terrace is one single room, all the way around the flat.",
+    TERRACE_RULE,
     "The culprit is the one character who was alone in a room with Berlioz.",
 )
 

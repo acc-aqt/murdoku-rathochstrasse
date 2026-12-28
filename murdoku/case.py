@@ -8,6 +8,8 @@ TITLE = "Murdoku at Rathochstraße"
 
 CATS_RULE = "Cats can be wherever people can, and also on a cat spot (paw mark)."
 BLOCKED_RULE = "Nobody can be on a blocked piece (red no-entry mark)."
+ELEVEN_RULE = "Place all eleven characters on the plan: exactly one in every row and one in every column."
+TERRACE_RULE = "The terrace is one single room, all the way around the flat."
 BESIDE_RULE = "\"Beside\" means on a cell sharing an edge with it, in the same room. North is up."
 
 

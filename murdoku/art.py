@@ -182,6 +182,33 @@ def plant(x, y, w, h, **_):
     return _circle(cx, cy, 20, "#c0633a") + _circle(cx, cy, 15, "#6b4a32") + leaves + _circle(cx, cy, 4, "#8bd17c")
 
 
+def sun_lounger(x, y, w, h, **_):
+    stripes = "".join(_rect(x + 4, y + offset, w - 8, 6, "#fff", rx=2) for offset in (16, 28))
+    return _rect(x + 4, y, w - 8, h, "#f2b632", rx=6) + stripes + _rect(x + 8, y + 3, w - 16, 9, "#fff7df", rx=4)
+
+
+def parasol(x, y, w, h, **_):
+    cx, cy, r = x + w / 2, y + h / 2, min(w, h) / 2
+    ribs = " ".join(
+        f"M{cx:.1f} {cy:.1f} L{cx + r * cos(radians(angle)):.1f} {cy + r * sin(radians(angle)):.1f}"
+        for angle in range(0, 360, 45)
+    )
+    return _circle(cx, cy, r, "#e8554d") + _circle(cx, cy, r * 0.55, "#fff7df") + _stroke(ribs) + _dot(cx, cy, 2.4)
+
+
+def drinks_cooler(x, y, w, h, **_):
+    lid = _rect(x + 3, y + 6, w - 6, h - 12, "#3f8fd6", rx=5) + _rect(x + 7, y + 10, w - 14, h - 20, "#e9f4ff", rx=3)
+    handle = _stroke(f"M{x + w / 2 - 8:.1f} {y + h / 2:.1f} H{x + w / 2 + 8:.1f}")
+    return lid + handle
+
+
+def grill(x, y, w, h, **_):
+    cx, cy, r = x + w / 2, y + h / 2, min(w, h) / 2 - 1
+    grate = _stroke(" ".join(f"M{cx + offset:.1f} {cy - r + 6:.1f} V{cy + r - 6:.1f}" for offset in (-10, -3.5, 3.5, 10)))
+    sausages = "".join(_rect(cx + offset, cy - 4, 14, 6, "#b5542f", rx=3) for offset in (-15, 1))
+    return _circle(cx, cy, r, "#3a3a3a") + _circle(cx, cy, r - 4, "#6d6d6d") + grate + sausages
+
+
 def dining_table(x, y, w, h, **_):
     cx, cy = x + w / 2, y + h / 2
     return (
@@ -283,6 +310,10 @@ FURNITURE_ART = {
     "Garden chair": garden_chair,
     "Garden table": garden_table,
     "Plant": plant,
+    "Sun lounger": sun_lounger,
+    "Parasol": parasol,
+    "Drinks cooler": drinks_cooler,
+    "Grill": grill,
     "Fireplace": fireplace,
     "Standing desk": standing_desk,
     "TV": tv,
