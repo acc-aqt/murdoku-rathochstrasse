@@ -1,5 +1,5 @@
-"""Every case, in the order they are played."""
+"""Every case, in the order they are played: the warm-up first."""
 
-from murdoku import horizontal_host, lifeless_cat, petrified_tomcat
+from murdoku import horizontal_host, lifeless_cat, petrified_tomcat, vanished_sausage
 
-CASES = (lifeless_cat.CASE, petrified_tomcat.CASE, horizontal_host.CASE)
+CASES = (vanished_sausage.CASE, lifeless_cat.CASE, petrified_tomcat.CASE, horizontal_host.CASE)

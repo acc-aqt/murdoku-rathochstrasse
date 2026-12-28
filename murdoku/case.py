@@ -15,7 +15,10 @@ BESIDE_RULE = "\"Beside\" means on a cell sharing an edge with it, in the same r
 
 @dataclass(frozen=True)
 class Case:
-    """reveal may name {where} the victim lay, the {culprit}, the {hosts} and their {hosts_room}."""
+    """reveal may name {where} the victim lay, the {culprit}, the {hosts} and their {hosts_room}.
+
+    verdict is what the solution page shouts, and tag a word beside the case where cases are chosen.
+    """
 
     key: str
     puzzle: Puzzle
@@ -24,3 +27,5 @@ class Case:
     rules: tuple
     hosts: tuple
     reveal: str
+    verdict: str = "NOT A\nMURDER!"
+    tag: str = None

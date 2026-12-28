@@ -1,10 +1,13 @@
 import unittest
 from dataclasses import replace
 
-from murdoku import horizontal_host, lifeless_cat, petrified_tomcat
+from murdoku import horizontal_host, lifeless_cat, petrified_tomcat, vanished_sausage
 from murdoku.cases import CASES
-from murdoku.grid import FLAT, FLAT_WITH_TERRACE, SUMMER_TERRACE, TERRACE
-from murdoku.solver import culprit, occupants, solutions
+from murdoku.grid import CAT_SPOT, FLAT, FLAT_WITH_TERRACE, SUMMER_TERRACE, TERRACE
+from murdoku.solver import culprit, occupants, placements_without_guessing, solutions
+
+
+HARD_CASES = tuple(case for case in CASES if case is not vanished_sausage.CASE)
 
 
 def solved(case):
@@ -52,19 +55,67 @@ class EveryCaseTest(unittest.TestCase):
             self.assertNotIn(guilty, case.hosts, case.key)
 
     def test_every_character_but_the_victim_has_one_clue(self):
-        for case in CASES:
+        for case in HARD_CASES:
             puzzle = case.puzzle
             clued = sorted(clue.who for clue in puzzle.clues)
             expected = sorted(c.name for c in puzzle.cast if c.name != puzzle.victim)
             self.assertEqual(clued, expected, case.key)
 
     def test_every_clue_is_needed(self):
-        for case in CASES:
+        for case in HARD_CASES:
             puzzle = case.puzzle
             for clue in puzzle.clues:
                 rest = tuple(other for other in puzzle.clues if other is not clue)
                 looser = solutions(replace(puzzle, clues=rest), limit=2)
                 self.assertEqual(len(looser), 2, clue.text)
+
+
+class VanishedSausageTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.case = vanished_sausage.CASE
+        cls.puzzle = cls.case.puzzle
+        cls.positions = solved(cls.case)[0]
+
+    def test_it_is_the_first_case_and_the_only_warm_up(self):
+        self.assertIs(CASES[0], self.case)
+        self.assertEqual([case.key for case in CASES if case.tag], [self.case.key])
+
+    def test_six_play_on_a_six_by_six_plan(self):
+        names = sorted(character.name for character in self.puzzle.cast)
+        self.assertEqual(names, ["Alex", "Berlioz", "Brin", "Manouche", "Urška", "Žana"])
+        self.assertEqual(self.puzzle.plan.size, 6)
+
+    def test_everybody_has_one_clue_about_their_own_cell_and_nothing_else(self):
+        self.assertEqual(
+            sorted(clue.who for clue in self.puzzle.clues),
+            sorted(character.name for character in self.puzzle.cast),
+        )
+        for clue in self.puzzle.clues:
+            self.assertIsNotNone(clue.cell_ok, clue.text)
+            self.assertIsNone(clue.check, clue.text)
+
+    def test_it_is_solved_without_guessing(self):
+        self.assertEqual(placements_without_guessing(self.puzzle), self.positions)
+
+    def test_the_harder_cases_are_not_solved_without_guessing(self):
+        for case in HARD_CASES:
+            self.assertLess(len(placements_without_guessing(case.puzzle)), len(case.puzzle.cast), case.key)
+
+    def test_the_plan_has_no_cat_spots(self):
+        kinds = {piece.kind for piece in self.puzzle.plan.furniture.values()}
+        self.assertNotIn(CAT_SPOT, kinds)
+
+    def test_manouche_was_alone_with_berlioz_in_the_living_room(self):
+        plan = self.puzzle.plan
+        self.assertEqual(self.puzzle.victim, "Berlioz")
+        self.assertEqual(culprit(self.puzzle, self.positions), "Manouche")
+        self.assertEqual(plan.room_names[plan.room_at(self.positions["Berlioz"])], "Living room")
+
+    def test_berlioz_naps_on_the_sofa_and_alex_sits_on_the_toilet(self):
+        plan = self.puzzle.plan
+        self.assertEqual(plan.furniture_name(self.positions["Berlioz"]), "Sofa")
+        self.assertEqual(plan.furniture_name(self.positions["Alex"]), "Toilet")
 
 
 class LifelessCatTest(unittest.TestCase):

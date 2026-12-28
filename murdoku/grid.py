@@ -165,6 +165,47 @@ FLAT = Plan(
     compass=(8.25, 0.85),
 )
 
+# The flat drawn small for the warm-up case: four rooms, and no piece that only a cat can be on.
+LITTLE_FLAT = Plan(
+    room_rows=(
+        "TTTKKK",
+        "TTTKKK",
+        "HHHKKK",
+        "HHLLLL",
+        "LLLLLL",
+        "LLLLLL",
+    ),
+    room_names={room: FLAT_ROOM_NAMES[room] for room in "TKHL"},
+    furniture={
+        (1, 1): Furniture("Bath", SEAT),
+        (1, 3): Furniture("Toilet", SEAT),
+        (1, 4): Furniture("Kitchen counter", BLOCKED),
+        (1, 5): Furniture("Kitchen counter", BLOCKED),
+        (1, 6): Furniture("Kitchen counter", BLOCKED),
+        (3, 1): Furniture("Wardrobe", BLOCKED),
+        (3, 4): Furniture("Dining chair", SEAT),
+        (3, 5): Furniture("Dining table", BLOCKED),
+        (3, 6): Furniture("Dining chair", SEAT),
+        (5, 1): Furniture("Bookshelf", BLOCKED),
+        (6, 3): Furniture("Sofa", SEAT),
+        (6, 4): Furniture("Sofa", SEAT),
+        (6, 6): Furniture("TV", BLOCKED),
+    },
+    doors=(
+        ((2, 2), (3, 2)),
+        ((3, 3), (3, 4)),
+        ((4, 2), (4, 3)),
+        ((3, 4), (4, 4)),
+    ),
+    windows=(
+        ((1, 1), "N"), ((1, 5), "N"),
+        ((2, 6), "E"), ((5, 6), "E"),
+        ((6, 2), "S"), ((6, 3), "S"), ((6, 4), "S"),
+    ),
+    room_labels={"T": (2, 1), "K": (2, 4), "H": (3, 2), "L": (4, 3)},
+    compass=(5.5, 4.5),
+)
+
 TERRACE = "X"
 
 # Cells of the flat's own square that lie outside its walls and are paved: the corner

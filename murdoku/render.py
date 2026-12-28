@@ -399,15 +399,17 @@ def _tray(puzzle):
     )
 
 
-def _legend():
+def _legend(plan):
     def icon(drawing):
         return f'<svg viewBox="0 0 20 20" width="17" height="17">{drawing}</svg>'
 
     seat = '<rect x="2" y="2" width="16" height="16" rx="5" fill="#9aa7b5" stroke="#1b1b1b" stroke-width="2"/>'
+    cat_spot = f'<span>{icon(paw(10, 10, 1.2))} {_both("Cat spot: cats only")}</span>'
+    has_cat_spots = any(piece.kind == CAT_SPOT for piece in plan.furniture.values())
     return (
         '<p class="legend">'
         f'<span>{icon(seat)} {_both("Seats: people and cats")}</span>'
-        f'<span>{icon(paw(10, 10, 1.2))} {_both("Cat spot: cats only")}</span>'
+        f'{cat_spot if has_cat_spots else ""}'
         f'<span>{icon(_no_entry(10, 10))} {_both("Blocked: nobody")}</span>'
         "</p>"
     )
@@ -435,12 +437,17 @@ def _reveal(case, positions):
     return _pair(english, slovenian)
 
 
+def _tag(case):
+    return f' <span class="tag">{_both(case.tag)}</span>' if case.tag else ""
+
+
 def _switches(cases, shown):
     """Buttons to change the case and the language, repeated at the top of every case."""
     picks = "".join(
         f'<button type="button" class="action case-pick" data-case="{case.key}" '
         f'aria-pressed="{str(case is shown).lower()}">'
-        f"<strong>{_pair(CASE_NUMBER.format(number=number), SLOVENIAN[CASE_NUMBER].format(number=number))}</strong>"
+        f"<strong>{_pair(CASE_NUMBER.format(number=number), SLOVENIAN[CASE_NUMBER].format(number=number))}"
+        f"{_tag(case)}</strong>"
         f"<small>{_both(case.subtitle)}</small></button>"
         for number, case in enumerate(cases, start=1)
     )
@@ -518,6 +525,7 @@ html[lang="en"] [lang="sl"], html[lang="sl"] [lang="en"] {{ display: none; }}
   .case-picks, .languages {{ display: flex; gap: 7px; }}
   .case-pick {{ display: flex; flex-direction: column; text-align: left; line-height: 1.15; }}
   .case-pick small {{ font-size: 10.5px; font-weight: 400; }}
+  .tag {{ font-size: 9.5px; background: #7fc8a9; border: 1.5px solid {INK}; border-radius: 8px; padding: 0 5px; }}
   .tray {{ display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-bottom: 9px; }}
   .pick, .action {{ font: inherit; font-weight: 700; color: {INK}; background: #fff; cursor: pointer;
     border: 2px solid {INK}; border-radius: 12px; box-shadow: 2px 3px 0 {INK}; }}
@@ -578,14 +586,14 @@ def _case(cases, case, positions, shown):
 <p class="caption panel">{_both(case.intro)}</p>
 {_tray(puzzle)}
 <div class="plan panel play-plan">{plan_svg(case)}</div>
-{_legend()}
+{_legend(puzzle.plan)}
 <div class="columns">
 <div class="rules panel"><h3>{_both("The rules")}</h3><ol>{rules}</ol></div>
 <div class="statements">{_statements(puzzle)}</div>
 </div>
 </section>
 <section class="page solution">
-{_banner(case, "Case closed!", "NOT A\nMURDER!")}
+{_banner(case, "Case closed!", case.verdict)}
 <div class="plan panel">{plan_svg(case, positions)}</div>
 <p class="reveal panel">{_reveal(case, positions)}</p>
 <div class="game"><div class="controls"><button type="button" class="action start-over">{_both("Play again")}</button></div></div>

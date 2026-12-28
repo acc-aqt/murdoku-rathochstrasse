@@ -6,7 +6,7 @@ import unittest
 from murdoku.cases import CASES
 from murdoku.game import cell_key, cell_kind, game_data, game_script, page_data
 from murdoku.render import document
-from murdoku.slovenian import IN_ROOM, ON_FURNITURE
+from murdoku.slovenian import IN_ROOM, ON_FURNITURE, SLOVENIAN
 from murdoku.solver import culprit, solutions
 
 CASE = CASES[0]
@@ -61,7 +61,7 @@ class GameDataTest(unittest.TestCase):
     def test_the_document_says_everything_in_both_languages(self):
         page = document([(CASE, self.positions)])
         self.assertEqual(page.count(' lang="en"'), page.count(' lang="sl"') + 1)
-        self.assertIn("Primer negibne mačke", page)
+        self.assertIn(SLOVENIAN[CASE.subtitle], page)
         self.assertIn('data-language="sl"', page)
 
     def test_slovenian_can_say_where_anyone_is(self):
@@ -102,6 +102,24 @@ class EveryCaseOnOnePageTest(unittest.TestCase):
             self.assertEqual(picks, [other.key for other in CASES], case.key)
         self.assertIn("Case 2", self.page)
         self.assertIn("Primer 2", self.page)
+
+    def test_only_the_warm_up_is_tagged_in_the_switcher(self):
+        for case in CASES:
+            self.assertEqual(self.parts[case.key].count('class="tag"'), 1, case.key)
+        self.assertEqual(self.page.count("Warm-up"), len(CASES))
+        self.assertEqual(self.page.count("Ogrevanje"), len(CASES))
+
+    def test_the_legend_explains_cat_spots_only_where_the_plan_has_them(self):
+        for case in CASES:
+            has_cat_spots = 'data-kind="cat"' in self.parts[case.key]
+            self.assertEqual("Cat spot: cats only" in self.parts[case.key], has_cat_spots, case.key)
+        self.assertNotIn('data-kind="cat"', self.parts[CASES[0].key])
+
+    def test_the_warm_up_closes_on_a_theft_that_was_none(self):
+        self.assertIn("NOT A<br>THEFT!", self.parts[CASES[0].key])
+        self.assertNotIn("MURDER", self.parts[CASES[0].key])
+        for case in CASES[1:]:
+            self.assertIn("NOT A<br>MURDER!", self.parts[case.key], case.key)
 
     def test_nothing_one_case_names_is_named_again_by_another(self):
         ids = [set(re.findall(r' id="([^"]+)"', self.parts[case.key].split("<script")[0])) for case in CASES]

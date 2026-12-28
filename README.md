@@ -2,9 +2,11 @@
 
 Click [here](https://acc-aqt.github.io/murdoku-rathochstrasse/) to play.
 
-Murdoku logic puzzles set in the flat, with one character per row and column. Case 1 puts nine
-characters on the 9×9 flat. Case 2 adds the terrace around it: eleven characters on an 11×11 plan.
-Case 3 is a summer barbecue on the same plan, with the terrace furnished for it.
+Murdoku logic puzzles set in the flat, with one character per row and column. Case 1 is the
+warm-up for children of nine or ten: six characters on a small 6×6 plan of the flat, one simple clue
+each, solved without guessing. Case 2 puts nine characters on the 9×9 flat. Case 3 adds the terrace
+around it: eleven characters on an 11×11 plan. Case 4 is a summer barbecue on the same plan, with
+the terrace furnished for it.
 
 The output is one HTML file holding every case. In a browser it is a game: choose a case, pick a
 character, click a square, press Check, then accuse the culprit. The solution stays hidden until
@@ -19,13 +21,14 @@ python3 -m unittest         # checks every case has exactly one solution, and th
 node --test tests/game_logic.test.js   # checks the rules of the game board
 ```
 
-- `murdoku/grid.py`: the flat as a plan of rooms, furniture, doors and windows, alone, with the terrace around it, and with that terrace set for summer.
+- `murdoku/grid.py`: the flat as a plan of rooms, furniture, doors and windows: drawn small, alone, with the terrace around it, and with that terrace set for summer.
 - `murdoku/case.py`, `murdoku/cases.py`: what a case is made of, and the list of cases.
-- `murdoku/lifeless_cat.py`: the cast, the clues and the texts of the first case.
-- `murdoku/petrified_tomcat.py`: the second case, on the flat with its terrace and eleven characters.
-- `murdoku/horizontal_host.py`: the third case, the same eleven at a barbecue, with clues that relate and count characters.
+- `murdoku/vanished_sausage.py`: the warm-up case, six characters on the small plan.
+- `murdoku/lifeless_cat.py`: the cast, the clues and the texts of the first case on the whole flat.
+- `murdoku/petrified_tomcat.py`: the next case, on the flat with its terrace and eleven characters.
+- `murdoku/horizontal_host.py`: the last case, the same eleven at a barbecue, with clues that relate and count characters.
 - `murdoku/slovenian.py`: the Slovenian for every English text; the page carries both and a toggle.
-- `murdoku/solver.py`: finds every placement that fits the rules and clues.
+- `murdoku/solver.py`: finds every placement that fits the rules and clues, and how far a case is solved without guessing.
 - `murdoku/render.py`, `murdoku/art.py`: draw the page and the comic artwork.
 - `murdoku/game.py`: the board data the page needs to be playable.
 - `murdoku/game_logic.js`, `murdoku/game_ui.js`: the game itself, inlined into the page.

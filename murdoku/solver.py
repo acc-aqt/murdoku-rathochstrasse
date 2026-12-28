@@ -101,3 +101,46 @@ def solutions(puzzle, limit=2):
 
     place(0)
     return found
+
+
+def _place_the_certain(candidates, placed):
+    """Puts every character with one cell left on it and clears its row and column for the rest."""
+    progress = False
+    for name, cells in candidates.items():
+        if name in placed or len(cells) != 1:
+            continue
+        (row, col) = placed[name] = next(iter(cells))
+        for other in candidates:
+            if other != name:
+                candidates[other] = {cell for cell in candidates[other] if cell[0] != row and cell[1] != col}
+        progress = True
+    return progress
+
+
+def _keep_to_own_lines(candidates, size):
+    """Keeps a character inside a row or column that nobody else can still be in."""
+    progress = False
+    for row_or_col in (0, 1):
+        for line in range(1, size + 1):
+            able = [name for name, cells in candidates.items() if any(cell[row_or_col] == line for cell in cells)]
+            if len(able) != 1:
+                continue
+            inside = {cell for cell in candidates[able[0]] if cell[row_or_col] == line}
+            if inside != candidates[able[0]]:
+                candidates[able[0]] = inside
+                progress = True
+    return progress
+
+
+def placements_without_guessing(puzzle):
+    """Who can be placed, and where, by two steps alone, repeated for as long as they give something.
+
+    A character with one cell left goes there, which clears that row and column for the rest.
+    A row or column that only one character can still be in keeps that character inside it.
+    Only the clues about a character's own cell count; a clue that compares two characters is not used.
+    """
+    candidates = {character.name: set(_domain(puzzle, character)) for character in puzzle.cast}
+    placed = {}
+    while _place_the_certain(candidates, placed) or _keep_to_own_lines(candidates, puzzle.plan.size):
+        pass
+    return placed

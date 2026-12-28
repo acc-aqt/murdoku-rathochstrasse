@@ -159,6 +159,38 @@ SLOVENIAN = {
         "sredi stavka zaspi v popoldanski vročini. Zbudi se v trenutku, ko so klobase pečene. "
         "Urška vse to vidi iz kuhinje in tokrat opazi prav vse. Pusti ga spati."
     ),
+    # The case of the vanished sausage
+    "The Case of the Vanished Sausage": "Primer izginule klobase",
+    "Berlioz was saving a sausage for after his nap. Now his bowl is empty, "
+    "and Berlioz is still snoring. Nobody admits to anything. "
+    "Work out where everyone was, and who was alone in a room with him.": (
+        "Berlioz si je klobaso prihranil za po dremežu. Zdaj je njegova skledica prazna, "
+        "Berlioz pa še vedno smrči. Nihče ničesar ne prizna. "
+        "Ugotovi, kje je bil kdo in kdo je bil z njim sam v sobi."
+    ),
+    "Place all six characters on the plan: exactly one in every row and one in every column.": (
+        "Postavi vseh šest likov na tloris: v vsaki vrstici in v vsakem stolpcu natanko eden."
+    ),
+    "Everyone stands on empty floor or sits on a seat (sofa, dining chair, toilet, bath).": (
+        "Vsi stojijo na praznih tleh ali sedijo na sedežu (kavč, jedilni stol, stranišče, kad)."
+    ),
+    "Žana was sitting on a dining chair.": "Žana je sedela na jedilnem stolu.",
+    "Brin was beside the kitchen counter.": "Brin je bil ob kuhinjskem pultu.",
+    "Berlioz was napping on the sofa.": "Berlioz je dremal na kavču.",
+    "Manouche was beside the bookshelf.": "Manouche je bila ob knjižni polici.",
+    "Alex was sitting on the toilet.": "Alex je sedel na stranišču.",
+    "Urška was in the hallway.": "Urška je bila v predsobi.",
+    "Berlioz was {where}, and the only other one in the room was {culprit}. "
+    "But {culprit} never touched the sausage. Berlioz ate it himself, just before his nap, "
+    "and slept so well that he forgot all about it. When he woke up, he looked into the empty bowl "
+    "and glared at everybody. Žana and Brin had it worked out long before the grown-ups.": (
+        "Berlioz leži {where}, z njim v sobi pa je samo {culprit}. "
+        "A {culprit} se klobase niti ne dotakne. Berlioz jo tik pred dremežem poje sam "
+        "in spi tako dobro, da nanjo čisto pozabi. Ko se zbudi, se zazre v prazno skledico "
+        "in vse po vrsti grdo pogleda. Žana in Brin vse razvozlata že veliko pred odraslimi."
+    ),
+    "NOT A\nTHEFT!": "NI BILA\nTATVINA!",
+    "Warm-up": "Ogrevanje",
     # The page
     "WHO\nDID IT?!": "KDO JE\nBIL?!",
     "Case closed!": "Primer rešen!",
