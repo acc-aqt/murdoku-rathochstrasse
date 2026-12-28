@@ -1,5 +1,7 @@
 # Murdoku at Rathochstraße
 
+Click [here](https://acc-aqt.github.io/murdoku-rathochstrasse/) to play.
+
 Murdoku logic puzzles set in the flat, with one character per row and column. Case 1 puts nine
 characters on the 9×9 flat. Case 2 adds the terrace around it: eleven characters on an 11×11 plan.
 Case 3 is a summer barbecue on the same plan, with the terrace furnished for it.
