@@ -115,6 +115,36 @@ def bath(x, y, w, h, **_):
     )
 
 
+def shower(x, y, w, h, **_):
+    cx, cy = x + w / 2, y + h / 2
+    drops = "".join(_dot(cx + dx, cy + dy, 1.6, "#4aa3d8") for dx, dy in ((-9, 2), (0, 9), (9, 2), (-5, 13), (6, 14)))
+    return (
+        _rect(x, y, w, h, "#e3f1f6", rx=3)
+        + _circle(cx, cy - 6, 9, "#c9ced3")
+        + _circle(cx, cy - 6, 3, "#8e969d")
+        + drops
+        + _dot(cx, y + h - 6, 2.4, "#777")
+    )
+
+
+def coat_rack(x, y, w, h, **_):
+    hooks = "".join(
+        _stroke(f"M{x + offset:.1f} {y + 13:.1f} v7") + _rect(x + offset - 5, y + 19, 10, h - 26, fill, rx=4)
+        for offset, fill in ((w * 0.25, "#2a6fdb"), (w * 0.5, "#e03c31"), (w * 0.75, "#3aa655"))
+    )
+    return _rect(x, y + 4, w, 9, DARK_WOOD, rx=3) + hooks
+
+
+def glass_cabinet(x, y, w, h, **_):
+    glints = "".join(_stroke(f"M{x + w * f - 4:.1f} {y + h * 0.7:.1f} l8 -{h * 0.4:.1f}") for f in (0.3, 0.7))
+    return (
+        _rect(x, y, w, h, "#f4f1e6")
+        + _rect(x + 4, y + 4, w - 8, h - 8, "#cfe8ef", rx=2)
+        + _stroke(f"M{x + w / 2:.1f} {y + 4:.1f} V{y + h - 4:.1f}")
+        + glints
+    )
+
+
 def kitchen_counter(x, y, w, h, cell, **_):
     top = _rect(x, y, w, h, "#aeb4bb", rx=2)
     variant = cell[1] % 3
@@ -303,6 +333,9 @@ FURNITURE_ART = {
     "Bed": bed,
     "Toilet": toilet,
     "Bath": bath,
+    "Shower": shower,
+    "Coat rack": coat_rack,
+    "Glass cabinet": glass_cabinet,
     "Kitchen counter": kitchen_counter,
     "Sideboard": sideboard,
     "Dining chair": dining_chair,
@@ -542,6 +575,42 @@ def _mina(colour):
     )
 
 
+def _franzi(colour):
+    hair = "#5a3d2b"
+    curls = "".join(
+        f'<circle cx="{0.56 * cos(radians(angle)):.2f}" cy="{0.02 + 0.6 * sin(radians(angle)):.2f}" r="0.2" '
+        f'fill="{hair}" {U_STROKE}/>'
+        for angle in range(205, 350, 26)
+    )
+    return (
+        _head(colour, shirt="#fff", jaw=SKIN, rx=0.55)
+        + curls
+        + f'<path d="M-0.5 -0.3 Q-0.5 -0.62 0 -0.62 Q0.5 -0.62 0.5 -0.3 Q0.3 -0.52 0 -0.46 Q-0.3 -0.52 -0.5 -0.3 z" '
+        f'fill="{hair}"/>'
+        + '<path d="M-0.3 -0.6 q0.1 -0.1 0.2 0 M0.1 -0.62 q0.1 -0.1 0.2 0" stroke="#8a6a52" '
+        f"{U_THIN}/>"
+        + _brows(hair)
+        + _eyes("#5a4030")
+        + NOSE
+        + TEETH
+    )
+
+
+def _steffi(colour):
+    hair, shade = "#dcbd7c", "#a8873f"
+    return (
+        _head(colour, shirt="#7d8a6a", jaw=SKIN, rx=0.55)
+        + f'<circle cx="0.3" cy="-0.74" r="0.2" fill="{hair}" {U_STROKE}/>'
+        + f'<path d="M-0.56 -0.02 Q-0.62 -0.66 0 -0.7 Q0.62 -0.66 0.56 -0.02 Q0.5 -0.34 0 -0.4 '
+        f'Q-0.5 -0.34 -0.56 -0.02 z" fill="{hair}" {U_STROKE}/>'
+        + f'<path d="M-0.3 -0.42 Q-0.2 -0.58 0.05 -0.66 M0.05 -0.42 Q0.15 -0.56 0.3 -0.62" stroke="{shade}" {U_THIN}/>'
+        + _brows(shade)
+        + _eyes("#4a6f8a")
+        + NOSE
+        + TEETH
+    )
+
+
 PEOPLE = {
     "Alex": _alex,
     "Urška": _urska,
@@ -552,6 +621,8 @@ PEOPLE = {
     "Ole": _ole,
     "Mina": _mina,
     "Simon": _simon,
+    "Franzi": _franzi,
+    "Steffi": _steffi,
 }
 
 CAT_COATS = {

@@ -7,7 +7,7 @@ from murdoku.art import FURNITURE_ART, INK, face, paw
 from murdoku.case import TITLE
 from murdoku.game import cell_key, cell_kind, game_script, page_data
 from murdoku.grid import BLOCKED, CAT_SPOT, SIDES, TERRACE
-from murdoku.slovenian import AND, IN_ROOM, ON_FURNITURE, ON_THE_FLOOR, SLOVENIAN
+from murdoku.languages import LANGUAGE_NAMES, PHRASES, TRANSLATIONS, in_every_language
 from murdoku.solver import culprit
 
 CELL = 56
@@ -25,6 +25,7 @@ ROOM_TINTS = {
     "K": "#f3e6c4",
     "H": "#ecd3a8",
     "W": "#d5ecdf",
+    "R": "#dcd6c8",
     "S": "#f2c9a0",
     "L": "#f5d58e",
     TERRACE: "#d7d9d3",
@@ -42,24 +43,27 @@ TOKEN_COLOURS = {
     "Ole": "#b39a12",
     "Mina": "#8a5a2b",
     "Simon": "#6f9c1f",
+    "Franzi": "#3f4fb8",
+    "Steffi": "#8e2f3a",
 }
 
 NO_STATEMENT = "{name} was found motionless. No statement."
 
 
-def _pair(english, slovenian):
-    """A text in both languages; the stylesheet shows the one the page is set to."""
+def _spans(texts):
+    """A text in every language; the stylesheet shows the one the page is set to."""
     return "".join(
         f'<span lang="{language}">{escape(text).replace(chr(10), "<br>")}</span>'
-        for language, text in (("en", english), ("sl", slovenian))
+        for language, text in texts.items()
     )
 
 
-def _both(english):
-    return _pair(english, SLOVENIAN[english])
+def _all(english, **values):
+    return _spans(in_every_language(english, **values))
 
 CASE_NUMBER = "Case {number}"
 THREE_NOTES_A_ROW = 9
+STATEMENTS_UNDER_A_CROWDED_PLAN = 11
 
 
 def _defs(key):
@@ -80,6 +84,10 @@ def _defs(key):
 
 def _width(plan):
     return plan.size * CELL + 2 * MARGIN
+
+
+def _height(plan):
+    return plan.rows * CELL + 2 * MARGIN
 
 
 def _corner(cell):
@@ -168,7 +176,7 @@ def _furniture(plan, occupied):
         if piece.kind == CAT_SPOT:
             drawings.append(paw(x + CELL - 11, y + 11))
         if cell not in occupied:
-            label = _labels(x + CELL / 2, y + CELL - 4, piece.name, SLOVENIAN[piece.name], size=7.2)
+            label = _labels(x + CELL / 2, y + CELL - 4, in_every_language(piece.name), size=7.2)
             labels.append(f'<g data-label="{cell_key(cell)}">{label}</g>')
     return shadows, drawings, labels
 
@@ -189,8 +197,8 @@ def _label(x, y, text, size, anchor="middle", colour=INK, language=None):
     )
 
 
-def _labels(x, y, english, slovenian, **look):
-    return _label(x, y, english, language="en", **look) + _label(x, y, slovenian, language="sl", **look)
+def _labels(x, y, texts, **look):
+    return "".join(_label(x, y, text, language=language, **look) for language, text in texts.items())
 
 
 def _door_sills(plan):
@@ -248,9 +256,11 @@ def _room_labels(plan):
     parts = []
     for room, cell in plan.room_labels.items():
         x, y = _corner(cell)
-        name = plan.room_names[room]
+        names = {
+            language: name.upper() for language, name in in_every_language(plan.room_names[room]).items()
+        }
         look = {"size": 7.4, "anchor": "start", "colour": "#7a3b12"}
-        parts.append(_labels(x + 5, y + 12, name.upper(), SLOVENIAN[name].upper(), **look))
+        parts.append(_labels(x + 5, y + 12, names, **look))
     return parts
 
 
@@ -278,6 +288,11 @@ def _tokens(puzzle, positions):
         drawing = _token_drawing(character, character.name == puzzle.victim)
         parts.append(f'<g transform="translate({x + CELL / 2} {y + CELL / 2})">{drawing}</g>')
     return parts
+
+
+def _is_packed(puzzle):
+    """A cast with more statements than fit on paper under a plan as big as a crowded case gets."""
+    return len(puzzle.cast) > STATEMENTS_UNDER_A_CROWDED_PLAN
 
 
 def _is_crowded(puzzle):
@@ -326,7 +341,7 @@ def _compass(plan):
         f'<circle cx="{x}" cy="{y}" r="19" fill="#fff" stroke="{INK}" stroke-width="2"/>'
         f'<path d="M{x} {y - 15} l7 20 l-7 -5 l-7 5 z" fill="#e03c31" stroke="{INK}" '
         'stroke-width="1.5" stroke-linejoin="round"/>'
-        + _labels(x, y + 16, "N", SLOVENIAN["N"], size=9)
+        + _labels(x, y + 16, in_every_language("N"), size=9)
     )
 
 
@@ -343,10 +358,10 @@ def plan_svg(case, positions=None):
         pieces = [_token_defs(key, puzzle), layers]
         on_top = _click_targets(plan)
     crisp = labels + pieces + _room_labels(plan) + [_compass(plan)] + on_top
-    width = _width(plan)
+    width, height = _width(plan), _height(plan)
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {width}" '
-        f'width="{width}" height="{width}" font-family="{COMIC_FONT}">'
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
+        f'width="{width}" height="{height}" font-family="{COMIC_FONT}">'
         + _defs(key)
         + "".join(_floor(key, plan))
         + f'<g filter="url(#{key}-wobble)">{"".join(wobbly)}</g>'
@@ -365,13 +380,10 @@ def _portrait(character, asleep):
 
 
 def _statements(puzzle):
-    clue_of = {clue.who: _both(clue.text) for clue in puzzle.clues}
+    clue_of = {clue.who: _all(clue.text) for clue in puzzle.clues}
     cards = []
     for character in puzzle.cast:
-        no_statement = _pair(
-            NO_STATEMENT.format(name=character.name),
-            SLOVENIAN[NO_STATEMENT].format(name=character.name),
-        )
+        no_statement = _all(NO_STATEMENT, name=character.name)
         cards.append(
             f'<div class="statement" data-name="{escape(character.name)}">'
             f"{_portrait(character, character.name == puzzle.victim)}"
@@ -392,9 +404,9 @@ def _tray(puzzle):
         f'<div class="tray">{picks}</div>'
         '<div class="controls">'
         '<p class="message panel" aria-live="polite"></p>'
-        f'<button type="button" class="action notes-mode" aria-pressed="false">{_both("Notes")}</button>'
-        f'<button type="button" class="action check">{_both("Check")}</button>'
-        f'<button type="button" class="action start-over">{_both("Start over")}</button>'
+        f'<button type="button" class="action notes-mode" aria-pressed="false">{_all("Notes")}</button>'
+        f'<button type="button" class="action check">{_all("Check")}</button>'
+        f'<button type="button" class="action start-over">{_all("Start over")}</button>'
         "</div></div>"
     )
 
@@ -404,13 +416,13 @@ def _legend(plan):
         return f'<svg viewBox="0 0 20 20" width="17" height="17">{drawing}</svg>'
 
     seat = '<rect x="2" y="2" width="16" height="16" rx="5" fill="#9aa7b5" stroke="#1b1b1b" stroke-width="2"/>'
-    cat_spot = f'<span>{icon(paw(10, 10, 1.2))} {_both("Cat spot: cats only")}</span>'
+    cat_spot = f'<span>{icon(paw(10, 10, 1.2))} {_all("Cat spot: cats only")}</span>'
     has_cat_spots = any(piece.kind == CAT_SPOT for piece in plan.furniture.values())
     return (
         '<p class="legend">'
-        f'<span>{icon(seat)} {_both("Seats: people and cats")}</span>'
+        f'<span>{icon(seat)} {_all("Seats: people and cats")}</span>'
         f'{cat_spot if has_cat_spots else ""}'
-        f'<span>{icon(_no_entry(10, 10))} {_both("Blocked: nobody")}</span>'
+        f'<span>{icon(_no_entry(10, 10))} {_all("Blocked: nobody")}</span>'
         "</p>"
     )
 
@@ -422,23 +434,27 @@ def _reveal(case, positions):
     room = plan.room_names[plan.room_at(victim_cell)]
     hosts_room = plan.room_names[plan.room_at(positions[case.hosts[0]])]
     where = f"on the {spot.lower()} in the {room}" if spot else f"on the floor of the {room}"
-    english = case.reveal.format(
-        where=where,
-        culprit=culprit(puzzle, positions),
-        hosts=" and ".join(case.hosts),
-        hosts_room=hosts_room.lower(),
-    )
-    slovenian = SLOVENIAN[case.reveal].format(
-        where=f"{ON_FURNITURE[spot] if spot else ON_THE_FLOOR} {IN_ROOM[room]}",
-        culprit=culprit(puzzle, positions),
-        hosts=f" {AND} ".join(case.hosts),
-        hosts_room=IN_ROOM[hosts_room],
-    )
-    return _pair(english, slovenian)
+    who = culprit(puzzle, positions)
+    told = {
+        "en": case.reveal.format(
+            where=where,
+            culprit=who,
+            hosts=" and ".join(case.hosts),
+            hosts_room=hosts_room.lower(),
+        )
+    }
+    for language, phrases in PHRASES.items():
+        told[language] = TRANSLATIONS[language][case.reveal].format(
+            where=f"{phrases.ON_FURNITURE[spot] if spot else phrases.ON_THE_FLOOR} {phrases.IN_ROOM[room]}",
+            culprit=who,
+            hosts=f" {phrases.AND} ".join(case.hosts),
+            hosts_room=phrases.IN_ROOM[hosts_room],
+        )
+    return _spans(told)
 
 
 def _tag(case):
-    return f' <span class="tag">{_both(case.tag)}</span>' if case.tag else ""
+    return f' <span class="tag">{_all(case.tag)}</span>' if case.tag else ""
 
 
 def _switches(cases, shown):
@@ -446,19 +462,27 @@ def _switches(cases, shown):
     picks = "".join(
         f'<button type="button" class="action case-pick" data-case="{case.key}" '
         f'aria-pressed="{str(case is shown).lower()}">'
-        f"<strong>{_pair(CASE_NUMBER.format(number=number), SLOVENIAN[CASE_NUMBER].format(number=number))}"
+        f"<strong>{_all(CASE_NUMBER, number=number)}"
         f"{_tag(case)}</strong>"
-        f"<small>{_both(case.subtitle)}</small></button>"
+        f"<small>{_all(case.subtitle)}</small></button>"
         for number, case in enumerate(cases, start=1)
+    )
+    languages = "".join(
+        f'<button type="button" class="action language" data-language="{language}" '
+        f'aria-pressed="{str(language == "en").lower()}">{name}</button>'
+        for language, name in LANGUAGE_NAMES.items()
     )
     return (
         '<div class="switches">'
         f'<div class="case-picks">{picks}</div>'
-        '<div class="languages">'
-        '<button type="button" class="action language" data-language="en" aria-pressed="true">English</button>'
-        '<button type="button" class="action language" data-language="sl" aria-pressed="false">Slovenščina</button>'
-        "</div></div>"
+        f'<div class="languages">{languages}</div>'
+        "</div>"
     )
+
+
+HIDE_OTHER_LANGUAGES = ", ".join(
+    f'html:not([lang="{language}"]) [lang="{language}"]' for language in LANGUAGE_NAMES
+)
 
 
 STYLE = f"""
@@ -506,11 +530,12 @@ li {{ margin-bottom: 2px; }}
 .game, .switches {{ display: none; }}
 .case {{ display: none; }}
 .case.active {{ display: block; }}
-html[lang="en"] [lang="sl"], html[lang="sl"] [lang="en"] {{ display: none; }}
+{HIDE_OTHER_LANGUAGES} {{ display: none; }}
 @media print {{
   .tokens, .marks, .notes {{ display: none; }}
   .plan svg {{ width: auto; max-height: 140mm; }}
   .crowded .play .plan svg {{ max-height: 118mm; }}
+  .packed .play .plan svg {{ max-height: 92mm; }}
   [data-label] {{ visibility: visible !important; }}
   .statement.struck {{ opacity: 1; text-decoration: none; }}
 }}
@@ -567,26 +592,27 @@ html[lang="en"] [lang="sl"], html[lang="sl"] [lang="en"] {{ display: none; }}
 def _banner(case, heading, burst):
     return (
         '<header class="banner panel">'
-        f"<div><h1>{_both(heading)}</h1><h2>{_both(case.subtitle)}</h2></div>"
-        f'<div class="burst">{_both(burst)}</div>'
+        f"<div><h1>{_all(heading)}</h1><h2>{_all(case.subtitle)}</h2></div>"
+        f'<div class="burst">{_all(burst)}</div>'
         "</header>"
     )
 
 
 def _case(cases, case, positions, shown):
     puzzle = case.puzzle
-    rules = "".join(f"<li>{_both(rule)}</li>" for rule in case.rules)
-    classes = "case" + (" crowded" if _is_crowded(puzzle) else "") + (" active" if shown else "")
+    rules = "".join(f"<li>{_all(rule)}</li>" for rule in case.rules)
+    sizes = (" crowded" if _is_crowded(puzzle) else "") + (" packed" if _is_packed(puzzle) else "")
+    classes = "case" + sizes + (" active" if shown else "")
     return f"""<div class="{classes}" data-case="{case.key}">
 <section class="page play">
 {_switches(cases, case)}
 {_banner(case, TITLE, "WHO\nDID IT?!")}
-<p class="caption panel">{_both(case.intro)}</p>
+<p class="caption panel">{_all(case.intro)}</p>
 {_tray(puzzle)}
 <div class="plan panel play-plan">{plan_svg(case)}</div>
 {_legend(puzzle.plan)}
 <div class="columns">
-<div class="rules panel"><h3>{_both("The rules")}</h3><ol>{rules}</ol></div>
+<div class="rules panel"><h3>{_all("The rules")}</h3><ol>{rules}</ol></div>
 <div class="statements">{_statements(puzzle)}</div>
 </div>
 </section>
@@ -594,7 +620,7 @@ def _case(cases, case, positions, shown):
 {_banner(case, "Case closed!", case.verdict)}
 <div class="plan panel">{plan_svg(case, positions)}</div>
 <p class="reveal panel">{_reveal(case, positions)}</p>
-<div class="game"><div class="controls"><button type="button" class="action start-over">{_both("Play again")}</button></div></div>
+<div class="game"><div class="controls"><button type="button" class="action start-over">{_all("Play again")}</button></div></div>
 </section>
 </div>"""
 

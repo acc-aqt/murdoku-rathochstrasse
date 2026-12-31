@@ -48,8 +48,9 @@ const MurdokuLogic = (() => {
     const columns = Math.ceil(Math.sqrt(total));
     const rows = Math.ceil(total / columns);
     const step = Math.min(NOTE_STEP, NOTE_SPAN / (columns - 1));
+    const rise = Math.min(NOTE_STEP, NOTE_SPAN / Math.max(rows - 1, 1));
     const dx = ((slot % columns) - (columns - 1) / 2) * step;
-    const dy = (Math.floor(slot / columns) - (rows - 1) / 2) * NOTE_STEP;
+    const dy = (Math.floor(slot / columns) - (rows - 1) / 2) * rise;
     return [dx, dy];
   }
 

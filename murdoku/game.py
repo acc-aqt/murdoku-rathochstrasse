@@ -7,7 +7,7 @@ from pathlib import Path
 
 from murdoku.case import TITLE
 from murdoku.grid import BLOCKED, CAT_SPOT, SEAT
-from murdoku.slovenian import SLOVENIAN
+from murdoku.languages import in_every_language
 from murdoku.solver import culprit
 
 SCRIPTS = ("game_logic.js", "game_ui.js")
@@ -46,7 +46,7 @@ def game_data(case, positions):
 def page_data(solved):
     """Everything the scripts read: the title and, for each (case, positions), that case's game data."""
     return {
-        "title": {"en": TITLE, "sl": SLOVENIAN[TITLE]},
+        "title": in_every_language(TITLE),
         "cases": [game_data(case, positions) for case, positions in solved],
     }
 

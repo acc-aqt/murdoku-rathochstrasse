@@ -51,6 +51,11 @@ def westernmost():
     return lambda cell: cell[1] == 1
 
 
+def easternmost(plan):
+    """Further east than everybody else: with one character in every column, that is the last column."""
+    return lambda cell: cell[1] == plan.size
+
+
 def east_of(who, other):
     return lambda positions: positions[who][1] > positions[other][1]
 

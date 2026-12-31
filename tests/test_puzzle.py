@@ -1,10 +1,10 @@
 import unittest
 from dataclasses import replace
 
-from murdoku import horizontal_host, lifeless_cat, petrified_tomcat, vanished_sausage
+from murdoku import horizontal_host, lifeless_cat, petrified_tomcat, silent_spritz, vanished_sausage
 from murdoku.cases import CASES
-from murdoku.grid import CAT_SPOT, FLAT, FLAT_WITH_TERRACE, SUMMER_TERRACE, TERRACE
-from murdoku.solver import culprit, occupants, placements_without_guessing, solutions
+from murdoku.grid import CAT_SPOT, FLAT, FLAT_WITH_TERRACE, SUMMER_TERRACE, TERRACE, TRUE_FLAT, Plan
+from murdoku.solver import Character, Clue, Puzzle, culprit, occupants, placements_without_guessing, solutions
 
 
 HARD_CASES = tuple(case for case in CASES if case is not vanished_sausage.CASE)
@@ -25,13 +25,19 @@ class PlanTest(unittest.TestCase):
         for case in CASES:
             plan = case.puzzle.plan
             free = [cell for cell in plan.cells if plan.can_stand(cell, is_cat=False)]
-            span = set(range(1, plan.size + 1))
-            self.assertEqual({row for row, _ in free}, span, case.key)
-            self.assertEqual({col for _, col in free}, span, case.key)
+            self.assertEqual({row for row, _ in free}, set(range(1, plan.rows + 1)), case.key)
+            self.assertEqual({col for _, col in free}, set(range(1, plan.size + 1)), case.key)
 
-    def test_the_board_has_a_row_and_a_column_for_each_character(self):
+    def test_the_board_has_a_column_and_at_least_a_row_for_each_character(self):
         for case in CASES:
-            self.assertEqual(case.puzzle.plan.size, len(case.puzzle.cast), case.key)
+            plan = case.puzzle.plan
+            self.assertEqual(plan.size, len(case.puzzle.cast), case.key)
+            self.assertGreaterEqual(plan.rows, plan.size, case.key)
+
+    def test_only_the_true_flat_has_rows_to_spare(self):
+        spare = {case.key: case.puzzle.plan.rows - case.puzzle.plan.size for case in CASES}
+        self.assertEqual({key for key, rows in spare.items() if rows}, {silent_spritz.CASE.key})
+        self.assertEqual(spare[silent_spritz.CASE.key], 2)
 
 
 class EveryCaseTest(unittest.TestCase):
@@ -265,6 +271,65 @@ class HorizontalHostTest(unittest.TestCase):
 
     def test_the_culprit_is_a_person(self):
         self.assertIn(culprit(self.case.puzzle, self.positions), horizontal_host.PEOPLE)
+
+
+class RowsToSpareTest(unittest.TestCase):
+    """A board with more rows than characters: a row nobody else can be in may simply stay empty."""
+
+    def test_a_row_only_one_character_can_be_in_does_not_pin_that_character(self):
+        plan = Plan(
+            room_rows=("AA", "AA", "AA"),
+            room_names={"A": "Hall"},
+            furniture={},
+            doors=(),
+            windows=(),
+            room_labels={},
+            compass=(0, 0),
+        )
+        clues = (
+            Clue("Ada", "", cell_ok=lambda cell: cell in ((1, 1), (2, 2))),
+            Clue("Bo", "", cell_ok=lambda cell: cell in ((2, 1), (2, 2))),
+        )
+        puzzle = Puzzle(plan=plan, cast=(Character("Ada", "A"), Character("Bo", "B")), victim="Ada", clues=clues)
+        self.assertEqual(placements_without_guessing(puzzle), {})
+
+
+class SilentSpritzTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.case = silent_spritz.CASE
+        cls.plan = cls.case.puzzle.plan
+        cls.positions = solved(cls.case)[0]
+
+    def test_it_is_the_last_case_and_plays_on_the_true_flat(self):
+        self.assertIs(CASES[-1], self.case)
+        self.assertIs(self.plan, TRUE_FLAT)
+        self.assertEqual((self.plan.rows, self.plan.size), (15, 13))
+
+    def test_franzi_and_steffi_join_the_eleven(self):
+        names = [character.name for character in self.case.puzzle.cast]
+        eleven = [character.name for character in petrified_tomcat.CASE.puzzle.cast]
+        self.assertEqual(names, eleven + ["Franzi", "Steffi"])
+
+    def test_two_rows_stay_empty(self):
+        self.assertEqual(len({row for row, _ in self.positions.values()}), 13)
+        self.assertIn("Two rows stay empty.", self.case.rules[0])
+
+    def test_urska_is_the_victim_and_lies_on_the_sofa(self):
+        self.assertEqual(self.case.puzzle.victim, "Urška")
+        self.assertEqual(self.plan.furniture_name(self.positions["Urška"]), "Sofa")
+
+    def test_one_of_the_two_new_guests_was_alone_with_her(self):
+        self.assertIn(culprit(self.case.puzzle, self.positions), ("Franzi", "Steffi"))
+
+    def test_five_people_are_out_on_the_terrace(self):
+        outside = [name for name in silent_spritz.PEOPLE if self.plan.room_at(self.positions[name]) == TERRACE]
+        self.assertEqual(len(outside), 5)
+
+    def test_alex_is_at_the_drinks_cooler_as_the_reveal_says(self):
+        beside = {self.plan.furniture_name(cell) for cell in self.plan.neighbours(self.positions["Alex"])}
+        self.assertIn("Drinks cooler", beside)
+        self.assertIn("drinks cooler", self.case.reveal)
 
 
 if __name__ == "__main__":

@@ -5,8 +5,10 @@ import unittest
 
 from murdoku.cases import CASES
 from murdoku.game import cell_key, cell_kind, game_data, game_script, page_data
+from murdoku import german, slovenian
+from murdoku.german import GERMAN
 from murdoku.render import document
-from murdoku.slovenian import IN_ROOM, ON_FURNITURE, SLOVENIAN
+from murdoku.slovenian import SLOVENIAN
 from murdoku.solver import culprit, solutions
 
 CASE = CASES[0]
@@ -58,13 +60,17 @@ class GameDataTest(unittest.TestCase):
         self.assertIn(game_script(), page)
         self.assertEqual(page.count('class="cell"'), len(PLAN.cells))
 
-    def test_the_document_says_everything_in_both_languages(self):
+    def test_the_document_says_everything_in_every_language(self):
         page = document([(CASE, self.positions)])
-        self.assertEqual(page.count(' lang="en"'), page.count(' lang="sl"') + 1)
-        self.assertIn(SLOVENIAN[CASE.subtitle], page)
-        self.assertIn('data-language="sl"', page)
+        for language, texts in (("de", GERMAN), ("sl", SLOVENIAN)):
+            self.assertEqual(page.count(' lang="en"'), page.count(f' lang="{language}"') + 1, language)
+            self.assertIn(texts[CASE.subtitle], page)
+            self.assertIn(f'data-language="{language}"', page)
 
-    def test_slovenian_can_say_where_anyone_is(self):
+    def test_german_and_slovenian_translate_the_same_texts(self):
+        self.assertEqual(set(GERMAN), set(SLOVENIAN))
+
+    def test_every_language_can_say_where_anyone_is(self):
         rooms, cat_places = set(), set()
         for case in CASES:
             plan = case.puzzle.plan
@@ -72,8 +78,9 @@ class GameDataTest(unittest.TestCase):
             cat_places |= {
                 piece.name for cell, piece in plan.furniture.items() if plan.can_stand(cell, is_cat=True)
             }
-        self.assertEqual(set(IN_ROOM), rooms)
-        self.assertEqual(set(ON_FURNITURE), cat_places)
+        for phrases in (german, slovenian):
+            self.assertEqual(set(phrases.IN_ROOM), rooms, phrases.__name__)
+            self.assertEqual(set(phrases.ON_FURNITURE), cat_places, phrases.__name__)
 
 
 class EveryCaseOnOnePageTest(unittest.TestCase):
@@ -101,12 +108,14 @@ class EveryCaseOnOnePageTest(unittest.TestCase):
             picks = re.findall(r'class="action case-pick" data-case="([^"]+)"', self.parts[case.key])
             self.assertEqual(picks, [other.key for other in CASES], case.key)
         self.assertIn("Case 2", self.page)
+        self.assertIn("Fall 2", self.page)
         self.assertIn("Primer 2", self.page)
 
     def test_only_the_warm_up_is_tagged_in_the_switcher(self):
         for case in CASES:
             self.assertEqual(self.parts[case.key].count('class="tag"'), 1, case.key)
         self.assertEqual(self.page.count("Warm-up"), len(CASES))
+        self.assertEqual(self.page.count("Zum Aufwärmen"), len(CASES))
         self.assertEqual(self.page.count("Ogrevanje"), len(CASES))
 
     def test_the_legend_explains_cat_spots_only_where_the_plan_has_them(self):
@@ -117,6 +126,7 @@ class EveryCaseOnOnePageTest(unittest.TestCase):
 
     def test_the_warm_up_closes_on_a_theft_that_was_none(self):
         self.assertIn("NOT A<br>THEFT!", self.parts[CASES[0].key])
+        self.assertIn("KEIN<br>KLAU!", self.parts[CASES[0].key])
         self.assertNotIn("MURDER", self.parts[CASES[0].key])
         for case in CASES[1:]:
             self.assertIn("NOT A<br>MURDER!", self.parts[case.key], case.key)
@@ -126,14 +136,18 @@ class EveryCaseOnOnePageTest(unittest.TestCase):
         self.assertTrue(all(ids))
         self.assertEqual(set.intersection(*ids), set())
 
-    def test_the_page_says_everything_in_both_languages(self):
-        self.assertEqual(self.page.count(' lang="en"'), self.page.count(' lang="sl"') + 1)
+    def test_the_page_says_everything_in_every_language(self):
+        for language in ("de", "sl"):
+            self.assertEqual(self.page.count(' lang="en"'), self.page.count(f' lang="{language}"') + 1, language)
+
+    def test_the_reveal_says_in_german_where_the_sausage_thief_slept(self):
+        self.assertIn("Berlioz lag auf dem Sofa im Wohnzimmer, und außer ihm war nur", self.page)
 
     def test_the_scripts_get_every_case_and_one_title(self):
         data = page_data(self.solved)
         self.assertEqual([case["key"] for case in data["cases"]], [case.key for case in CASES])
         self.assertEqual(len({case["puzzleId"] for case in data["cases"]}), len(CASES))
-        self.assertEqual(set(data["title"]), {"en", "sl"})
+        self.assertEqual(set(data["title"]), {"en", "de", "sl"})
 
 
 if __name__ == "__main__":

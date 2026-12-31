@@ -159,6 +159,69 @@ SLOVENIAN = {
         "sredi stavka zaspi v popoldanski vročini. Zbudi se v trenutku, ko so klobase pečene. "
         "Urška vse to vidi iz kuhinje in tokrat opazi prav vse. Pusti ga spati."
     ),
+    # The case of the silent spritz
+    "The Case of the Silent Spritz": "Primer tihega spritza",
+    "Franzi and Steffi are visiting, and the first round of Aperol spritz is already on the table. "
+    "Then somebody notices that Urška has not said a word for a suspiciously long time: she is lying "
+    "motionless. Nobody admits to anything. Work out where everyone was at that moment, and who was "
+    "alone in a room with her.": (
+        "Franzi in Steffi sta na obisku in prva runda aperol spritza je že na mizi. Potem nekdo opazi, da "
+        "Urška že sumljivo dolgo ni rekla niti besede: leži negibno. Nihče ničesar ne prizna. Ugotovi, "
+        "kje je bil kdo v tistem trenutku in kdo je bil z njo sam v sobi."
+    ),
+    "Place all thirteen characters on the plan: exactly one in every column and at most one in every "
+    "row. Two rows stay empty.": (
+        "Postavi vseh trinajst likov na tloris: v vsakem stolpcu natanko eden in v vsaki vrstici največ "
+        "eden. Dve vrstici ostaneta prazni."
+    ),
+    "People stand on empty floor or sit on a seat (sofa, bed, dining chair, garden chair, sun "
+    "lounger, toilet, shower).": (
+        "Ljudje stojijo na praznih tleh ali sedijo na sedežu (kavč, postelja, jedilni stol, vrtni stol, "
+        "ležalnik, stranišče, tuš)."
+    ),
+    "The culprit is the one character who was alone in a room with Urška.": (
+        "Krivec je edini lik, ki je bil z Urško sam v sobi."
+    ),
+    "Alex was beside the drinks cooler, exactly one column west of Urška.": (
+        "Alex je bil ob hladilni torbi, natanko en stolpec zahodno od Urške."
+    ),
+    "Berlioz was on the coat rack or on a sideboard.": "Berlioz je bil na obešalniku ali na komodi.",
+    "Manouche was on the desk or on the standing desk.": (
+        "Manouche je bila na pisalni mizi ali na stoječi mizi."
+    ),
+    "Mathias was in the kitchen.": "Mathias je bil v kuhinji.",
+    "Sarah was in the bathroom, further east than Mathias.": (
+        "Sarah je bila v kopalnici, vzhodneje od Mathiasa."
+    ),
+    "Žana was in a room with a wardrobe, exactly two rows south of Berlioz.": (
+        "Žana je bila v sobi z omaro, natanko dve vrstici južno od Berlioza."
+    ),
+    "Brin was alone in his room, with not even a cat, exactly one column east of Ole.": (
+        "Brin je bil sam v svoji sobi, brez ene same mačke, natanko en stolpec vzhodno od Oleja."
+    ),
+    "Ole was out on the terrace, in the row directly north of Manouche.": (
+        "Ole je bil zunaj na terasi, v vrstici tik severno od Manouche."
+    ),
+    "Mina was one of exactly five people out on the terrace, further north than Sarah.": (
+        "Mina je bila ena od natanko petih ljudi zunaj na terasi, severneje od Sarah."
+    ),
+    "Simon was further east than everybody else, and further north than Mathias.": (
+        "Simon je bil vzhodneje od vseh drugih in severneje od Mathiasa."
+    ),
+    "Franzi was lying on a sun lounger.": "Franzi je ležala na ležalniku.",
+    "Steffi was exactly three rows north and two columns east of Urška.": (
+        "Steffi je bila natanko tri vrstice severno in dva stolpca vzhodno od Urške."
+    ),
+    "Urška was {where}, and the only other one in the room was {culprit}. But nobody harmed her. The "
+    "two had made a bet: whoever speaks first mixes the next round of spritz. Urška lay down, shut "
+    "her eyes and did not move a muscle, so as not to laugh. {culprit} cracked first, burst out "
+    "laughing, and went off to mix the next round. Alex noticed nothing. He was out at the drinks "
+    "cooler, looking for the ice.": (
+        "Urška leži {where}, z njo v sobi pa je samo {culprit}. A nihče ji ne stori nič žalega. Stavili "
+        "sta: kdor prvi spregovori, zmeša naslednjo rundo spritza. Urška se uleže, zapre oči in se ne "
+        "premakne niti za las, da se ne bi zasmejala. {culprit} popusti prva, bruhne v smeh in gre mešat "
+        "naslednjo rundo. Alex ne opazi ničesar. Zunaj pri hladilni torbi išče led."
+    ),
     # The case of the vanished sausage
     "The Case of the Vanished Sausage": "Primer izginule klobase",
     "Berlioz was saving a sausage for after his nap. Now his bowl is empty, "
@@ -213,6 +276,8 @@ SLOVENIAN = {
     "Kitchen": "Kuhinja",
     "Hallway": "Predsoba",
     "Guest WC & cloakroom": "WC in garderoba",
+    "Guest WC": "WC",
+    "Storage room": "Shramba",
     "Office": "Pisarna",
     "Living room": "Dnevna soba",
     "Terrace": "Terasa",
@@ -224,6 +289,9 @@ SLOVENIAN = {
     "Bed": "Postelja",
     "Toilet": "Stranišče",
     "Bath": "Kad",
+    "Shower": "Tuš",
+    "Coat rack": "Obešalnik",
+    "Glass cabinet": "Vitrina",
     "Kitchen counter": "Kuhinjski pult",
     "Sideboard": "Komoda",
     "Dining chair": "Jedilni stol",
@@ -256,6 +324,8 @@ IN_ROOM = {
     "Kitchen": "v kuhinji",
     "Hallway": "v predsobi",
     "Guest WC & cloakroom": "v WC-ju z garderobo",
+    "Guest WC": "v WC-ju",
+    "Storage room": "v shrambi",
     "Office": "v pisarni",
     "Living room": "v dnevni sobi",
     "Terrace": "na terasi",
@@ -267,6 +337,8 @@ ON_FURNITURE = {
     "Bed": "na postelji",
     "Toilet": "na stranišču",
     "Bath": "v kadi",
+    "Shower": "pod tušem",
+    "Coat rack": "na obešalniku",
     "Sideboard": "na komodi",
     "Dining chair": "na jedilnem stolu",
     "Dining table": "na jedilni mizi",

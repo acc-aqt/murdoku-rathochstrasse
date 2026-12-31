@@ -23,6 +23,25 @@
       confirmClear: "Clear the whole plan and start over?",
       closed: "Case closed. Scroll down for the solution.",
     },
+    de: {
+      welcome:
+        "Wähle oben eine Figur, dann klicke auf ein Feld. Schalte Notizen ein und markiere jedes Feld, auf dem eine Figur sein könnte.",
+      blocked: "Dort kann niemand sein.",
+      catsOnly: "Dort passt nur eine Katze hin.",
+      keepNoting: "Klick weiter: Markiere jedes Feld, auf dem {name} sein könnte.",
+      allPlaced: "Alle sind auf dem Plan. Drück auf Prüfen!",
+      placedCount: "{count} von {total} gesetzt.",
+      pickedUp: "{name} ist wieder in der Hand. Klicke auf ein Feld für den neuen Platz.",
+      solved: "Alle sind dort, wo sie wirklich waren, also war es {name}! Fall gelöst. Lies unten weiter.",
+      wherePlace: "Wo war {name}? Klicke auf ein Feld.",
+      whereNote: "Wo könnte {name} sein? Klicke auf jedes mögliche Feld.",
+      notesOn: "Notizen an: Wähle eine Figur, dann klicke auf jedes Feld, auf dem sie sein könnte.",
+      placeFirst: "{count} von {total} gesetzt. Setze erst alle auf den Plan.",
+      clash: "Einige Figuren teilen sich eine Zeile oder eine Spalte. Achte auf die roten Ringe.",
+      notQuite: "Noch nicht ganz: Eine Aussage stimmt noch nicht, oder niemand war mit {victim} allein in einem Raum.",
+      confirmClear: "Den ganzen Plan leeren und neu anfangen?",
+      closed: "Fall gelöst. Die Lösung steht weiter unten.",
+    },
     sl: {
       welcome:
         "Zgoraj izberi lik, nato klikni polje. Vklopi Zapiske in označi vsa polja, kjer bi lik lahko bil.",
@@ -56,7 +75,7 @@
       // Without storage the language follows the browser.
     }
     if (saved in MESSAGES) return saved;
-    return navigator.language.startsWith("sl") ? "sl" : "en";
+    return Object.keys(MESSAGES).find((code) => navigator.language.startsWith(code)) ?? "en";
   }
 
   function text(key, values = {}) {

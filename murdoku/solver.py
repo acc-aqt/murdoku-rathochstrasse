@@ -117,11 +117,14 @@ def _place_the_certain(candidates, placed):
     return progress
 
 
-def _keep_to_own_lines(candidates, size):
-    """Keeps a character inside a row or column that nobody else can still be in."""
+def _keep_to_own_lines(candidates, plan):
+    """Keeps a character inside a row or column that nobody else can still be in.
+
+    Rows only count on a square board: where there are more rows than characters, a row may stay empty.
+    """
     progress = False
-    for row_or_col in (0, 1):
-        for line in range(1, size + 1):
+    for row_or_col in (0, 1) if plan.rows == plan.size else (1,):
+        for line in range(1, plan.size + 1):
             able = [name for name, cells in candidates.items() if any(cell[row_or_col] == line for cell in cells)]
             if len(able) != 1:
                 continue
@@ -141,6 +144,6 @@ def placements_without_guessing(puzzle):
     """
     candidates = {character.name: set(_domain(puzzle, character)) for character in puzzle.cast}
     placed = {}
-    while _place_the_certain(candidates, placed) or _keep_to_own_lines(candidates, puzzle.plan.size):
+    while _place_the_certain(candidates, placed) or _keep_to_own_lines(candidates, puzzle.plan):
         pass
     return placed

@@ -18,7 +18,9 @@ class Furniture:
 
 @dataclass(frozen=True)
 class Plan:
-    """A square board of rooms. Cells are (row, column), both counted from 1, row 1 in the north.
+    """A board of rooms. Cells are (row, column), both counted from 1, row 1 in the north.
+
+    It is square unless it has more rows than columns: those rows are the ones left empty.
 
     room_labels says in which cell each room's name is written, and compass where the
     north arrow sits, in cell widths from the top left corner. Both only matter to the drawing.
@@ -34,19 +36,28 @@ class Plan:
 
     @property
     def size(self):
+        """How many columns the board has, and so how many characters it takes."""
+        return len(self.room_rows[0])
+
+    @property
+    def rows(self):
         return len(self.room_rows)
 
     def room_at(self, cell):
         row, col = cell
-        if not (1 <= row <= self.size and 1 <= col <= self.size):
+        if not (1 <= row <= self.rows and 1 <= col <= self.size):
             return None
         letter = self.room_rows[row - 1][col - 1]
         return None if letter == "." else letter
 
     @cached_property
     def cells(self):
-        span = range(1, self.size + 1)
-        return tuple((row, col) for row in span for col in span if self.room_at((row, col)))
+        return tuple(
+            (row, col)
+            for row in range(1, self.rows + 1)
+            for col in range(1, self.size + 1)
+            if self.room_at((row, col))
+        )
 
     def furniture_name(self, cell):
         piece = self.furniture.get(cell)
@@ -279,3 +290,100 @@ def _with_terrace(flat, terrace_furniture):
 
 FLAT_WITH_TERRACE = _with_terrace(FLAT, TERRACE_FURNITURE)
 SUMMER_TERRACE = _with_terrace(FLAT, {**TERRACE_FURNITURE, **BARBECUE_FURNITURE})
+
+
+def _pieces(kind, name, *cells):
+    return {cell: Furniture(name, kind) for cell in cells}
+
+
+# The flat as it is built and furnished: twelve columns of flat with the terrace strip east of them,
+# and eleven rows of flat between one row of terrace in the north and three in the south. That makes
+# fifteen rows for thirteen columns, so two rows stay empty.
+TRUE_FLAT = Plan(
+    room_rows=(
+        "XXXXXXXXX....",
+        "NNNBBBBBX....",
+        "NNNBBBBBX....",
+        "NNNBBBBBXXX..",
+        "NNNCCTTTTTXXX",
+        "...CCRRKKKKKX",
+        "...HHHHKKKKKX",
+        "WWHHHHHLLLLLX",
+        "SSSLLLLLLLL.X",
+        "SSSLLLLLLL..X",
+        "SSSLLLLLLL..X",
+        "XXXLLLLLLL..X",
+        "XXXXXXXXXXXXX",
+        "XXXXXXXXXXXXX",
+        "XXXXXXXXXXXXX",
+    ),
+    room_names={
+        **{room: FLAT_ROOM_NAMES[room] for room in "NBCTKHSL"},
+        "R": "Storage room",
+        "W": "Guest WC",
+        TERRACE: "Terrace",
+    },
+    furniture={
+        **_pieces(CAT_SPOT, "Desk", (2, 1)),
+        **_pieces(BLOCKED, "Wardrobe", (3, 3), (4, 3), (9, 1)),
+        **_pieces(CAT_SPOT, "Chest of drawers", (3, 4)),
+        **_pieces(SEAT, "Bed", (3, 7), (3, 8)),
+        **_pieces(SEAT, "Toilet", (5, 7), (8, 1)),
+        **_pieces(SEAT, "Shower", (5, 10)),
+        **_pieces(BLOCKED, "Kitchen counter", (6, 8), (6, 9), (6, 10), (6, 11), (6, 12), (7, 11), (7, 12)),
+        **_pieces(CAT_SPOT, "Coat rack", (8, 3)),
+        **_pieces(CAT_SPOT, "Sideboard", (8, 6), (9, 11)),
+        **_pieces(SEAT, "Dining chair", (8, 9), (8, 12), (9, 10)),
+        **_pieces(CAT_SPOT, "Dining table", (8, 10), (8, 11)),
+        **_pieces(BLOCKED, "Fireplace", (9, 4), (9, 5)),
+        **_pieces(BLOCKED, "Glass cabinet", (10, 4)),
+        **_pieces(BLOCKED, "TV", (11, 4)),
+        **_pieces(CAT_SPOT, "Cat tree", (12, 4)),
+        **_pieces(CAT_SPOT, "Coffee table", (11, 7)),
+        **_pieces(SEAT, "Sofa", (11, 8), (12, 8), (12, 7)),
+        **_pieces(CAT_SPOT, "Bookshelf", (10, 10), (11, 10)),
+        **_pieces(CAT_SPOT, "Standing desk", (11, 1)),
+        **_pieces(SEAT, "Garden chair", (1, 6), (1, 8), (13, 8), (14, 7), (14, 9), (15, 8)),
+        **_pieces(CAT_SPOT, "Garden table", (1, 7), (14, 8)),
+        **_pieces(SEAT, "Sun lounger", (14, 12), (15, 11)),
+        **_pieces(BLOCKED, "Parasol", (14, 10)),
+        **_pieces(CAT_SPOT, "Drinks cooler", (13, 5)),
+        **_pieces(BLOCKED, "Plant", (7, 13), (12, 1), (15, 1), (15, 13)),
+    },
+    doors=(
+        ((2, 3), (1, 3)),
+        ((2, 5), (1, 5)),
+        ((5, 3), (5, 4)),
+        ((4, 5), (5, 5)),
+        ((5, 5), (5, 6)),
+        ((6, 5), (7, 5)),
+        ((6, 6), (7, 6)),
+        ((7, 4), (7, 3)),
+        ((7, 7), (7, 8)),
+        ((8, 7), (8, 8)),
+        ((8, 2), (8, 3)),
+        ((8, 3), (9, 3)),
+        ((11, 2), (12, 2)),
+        ((12, 6), (13, 6)),
+    ),
+    windows=(
+        ((2, 1), "N"), ((2, 2), "N"), ((2, 6), "N"), ((2, 7), "N"),
+        ((5, 10), "E"), ((6, 12), "E"), ((7, 12), "E"), ((8, 12), "E"),
+        ((11, 1), "S"), ((11, 3), "S"),
+        ((12, 5), "S"), ((12, 7), "S"), ((12, 8), "S"), ((12, 9), "S"), ((12, 10), "S"),
+    ),
+    room_labels={
+        "N": (5, 1),
+        "B": (2, 4),
+        "C": (6, 4),
+        "T": (5, 8),
+        "R": (6, 6),
+        "K": (7, 9),
+        "H": (7, 5),
+        "W": (8, 2),
+        "S": (10, 2),
+        "L": (9, 6),
+        TERRACE: (1, 1),
+    },
+    compass=(1.5, 6.0),
+)

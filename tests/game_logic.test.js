@@ -61,3 +61,11 @@ test("eleven characters pencil their notes in four columns, no two on the same s
   assert.deepEqual(offsets[0].map(Math.round), [-20, -17]);
   assert.deepEqual(offsets[10].map(Math.round), [7, 17]);
 });
+
+test("thirteen characters pencil their notes in four rows that still fit inside a square", () => {
+  const offsets = Array.from({ length: 13 }, (_, slot) => logic.noteOffset(slot, 13));
+  assert.equal(new Set(offsets.map(String)).size, 13);
+  offsets.forEach(([dx, dy]) => {
+    assert.ok(Math.abs(dx) <= 21 && Math.abs(dy) <= 21, `${dx}, ${dy}`);
+  });
+});
