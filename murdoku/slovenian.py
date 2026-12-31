@@ -190,11 +190,9 @@ SLOVENIAN = {
         "Manouche je bila na pisalni mizi ali na stoječi mizi."
     ),
     "Mathias was in the kitchen.": "Mathias je bil v kuhinji.",
-    "Sarah was in the bathroom, further east than Mathias.": (
-        "Sarah je bila v kopalnici, vzhodneje od Mathiasa."
-    ),
-    "Žana was in a room with a wardrobe, exactly two rows south of Berlioz.": (
-        "Žana je bila v sobi z omaro, natanko dve vrstici južno od Berlioza."
+    "Sarah was under the shower.": "Sarah je bila pod tušem.",
+    "Žana was in a room with a wardrobe, exactly three rows south of Berlioz.": (
+        "Žana je bila v sobi z omaro, natanko tri vrstice južno od Berlioza."
     ),
     "Brin was alone in his room, with not even a cat, exactly one column east of Ole.": (
         "Brin je bil sam v svoji sobi, brez ene same mačke, natanko en stolpec vzhodno od Oleja."
@@ -202,16 +200,16 @@ SLOVENIAN = {
     "Ole was out on the terrace, in the row directly north of Manouche.": (
         "Ole je bil zunaj na terasi, v vrstici tik severno od Manouche."
     ),
-    "Mina was one of exactly five people out on the terrace, further north than Sarah.": (
-        "Mina je bila ena od natanko petih ljudi zunaj na terasi, severneje od Sarah."
+    "Mina was one of exactly five people out on the terrace, further north than Mathias.": (
+        "Mina je bila ena od natanko petih ljudi zunaj na terasi, severneje od Mathiasa."
     ),
     "Simon was further east than everybody else, and further north than Mathias.": (
         "Simon je bil vzhodneje od vseh drugih in severneje od Mathiasa."
     ),
-    "Franzi was lying on a sun lounger.": "Franzi je ležala na ležalniku.",
-    "Steffi was exactly three rows north and two columns east of Urška.": (
-        "Steffi je bila natanko tri vrstice severno in dva stolpca vzhodno od Urške."
+    "Franzi was lying on a sun lounger, in the row directly south of Steffi.": (
+        "Franzi je ležala na ležalniku, v vrstici tik južno od Steffi."
     ),
+    "Steffi was exactly two columns east of Urška.": "Steffi je bila natanko dva stolpca vzhodno od Urške.",
     "Urška was {where}, and the only other one in the room was {culprit}. But nobody harmed her. The "
     "two had made a bet: whoever speaks first mixes the next round of spritz. Urška lay down, shut "
     "her eyes and did not move a muscle, so as not to laugh. {culprit} cracked first, burst out "

@@ -298,7 +298,8 @@ def _pieces(kind, name, *cells):
 
 # The flat as it is built and furnished: twelve columns of flat with the terrace strip east of them,
 # and eleven rows of flat between one row of terrace in the north and three in the south. That makes
-# fifteen rows for thirteen columns, so two rows stay empty.
+# fifteen rows for thirteen columns, so two rows stay empty. In the north-east and the south-east
+# the terrace is a path one cell wide that follows the walls.
 TRUE_FLAT = Plan(
     room_rows=(
         "XXXXXXXXX....",
@@ -309,13 +310,13 @@ TRUE_FLAT = Plan(
         "...CCRRKKKKKX",
         "...HHHHKKKKKX",
         "WWHHHHHLLLLLX",
-        "SSSLLLLLLLL.X",
-        "SSSLLLLLLL..X",
-        "SSSLLLLLLL..X",
-        "XXXLLLLLLL..X",
-        "XXXXXXXXXXXXX",
-        "XXXXXXXXXXXXX",
-        "XXXXXXXXXXXXX",
+        "SSSLLLLLLLLXX",
+        "SSSLLLLLLLXX.",
+        "SSSLLLLLLLX..",
+        "XXXLLLLLLLX..",
+        "XXXXXXXXXXX..",
+        "XXXXXXXXXXX..",
+        "XXXXXXXXXXX..",
     ),
     room_names={
         **{room: FLAT_ROOM_NAMES[room] for room in "NBCTKHSL"},
@@ -345,10 +346,10 @@ TRUE_FLAT = Plan(
         **_pieces(CAT_SPOT, "Standing desk", (11, 1)),
         **_pieces(SEAT, "Garden chair", (1, 6), (1, 8), (13, 8), (14, 7), (14, 9), (15, 8)),
         **_pieces(CAT_SPOT, "Garden table", (1, 7), (14, 8)),
-        **_pieces(SEAT, "Sun lounger", (14, 12), (15, 11)),
+        **_pieces(SEAT, "Sun lounger", (10, 12), (15, 11)),
         **_pieces(BLOCKED, "Parasol", (14, 10)),
         **_pieces(CAT_SPOT, "Drinks cooler", (13, 5)),
-        **_pieces(BLOCKED, "Plant", (7, 13), (12, 1), (15, 1), (15, 13)),
+        **_pieces(BLOCKED, "Plant", (7, 13), (12, 1), (15, 1)),
     },
     doors=(
         ((2, 3), (1, 3)),

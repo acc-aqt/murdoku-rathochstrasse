@@ -5,7 +5,6 @@ from murdoku.clues import (
     alone_in_room,
     beside,
     columns_east_of,
-    east_of,
     easternmost,
     every,
     in_room,
@@ -69,18 +68,12 @@ CLUES = (
         cell_ok=on_any(PLAN, ("Desk", "Standing desk")),
     ),
     Clue("Mathias", "Mathias was in the kitchen.", cell_ok=in_room_with(PLAN, "Kitchen counter")),
-    Clue(
-        "Sarah",
-        "Sarah was in the bathroom, further east than Mathias.",
-        cell_ok=in_room_with(PLAN, "Shower"),
-        check=east_of("Sarah", "Mathias"),
-        needs=("Mathias",),
-    ),
+    Clue("Sarah", "Sarah was under the shower.", cell_ok=on(PLAN, "Shower")),
     Clue(
         "Žana",
-        "Žana was in a room with a wardrobe, exactly two rows south of Berlioz.",
+        "Žana was in a room with a wardrobe, exactly three rows south of Berlioz.",
         cell_ok=in_room_with(PLAN, "Wardrobe"),
-        check=rows_south_of("Žana", "Berlioz", 2),
+        check=rows_south_of("Žana", "Berlioz", 3),
         needs=("Berlioz",),
     ),
     Clue(
@@ -97,9 +90,9 @@ CLUES = (
     ),
     Clue(
         "Mina",
-        "Mina was one of exactly five people out on the terrace, further north than Sarah.",
+        "Mina was one of exactly five people out on the terrace, further north than Mathias.",
         cell_ok=in_room(PLAN, TERRACE),
-        check=every(people_in_room(PLAN, TERRACE, 5, PEOPLE), north_of("Mina", "Sarah")),
+        check=every(people_in_room(PLAN, TERRACE, 5, PEOPLE), north_of("Mina", "Mathias")),
     ),
     Clue(
         "Simon",
@@ -108,11 +101,17 @@ CLUES = (
         check=north_of("Simon", "Mathias"),
         needs=("Mathias",),
     ),
-    Clue("Franzi", "Franzi was lying on a sun lounger.", cell_ok=on(PLAN, "Sun lounger")),
+    Clue(
+        "Franzi",
+        "Franzi was lying on a sun lounger, in the row directly south of Steffi.",
+        cell_ok=on(PLAN, "Sun lounger"),
+        check=rows_south_of("Franzi", "Steffi", 1),
+        needs=("Steffi",),
+    ),
     Clue(
         "Steffi",
-        "Steffi was exactly three rows north and two columns east of Urška.",
-        check=every(rows_south_of("Urška", "Steffi", 3), columns_east_of("Steffi", "Urška", 2)),
+        "Steffi was exactly two columns east of Urška.",
+        check=columns_east_of("Steffi", "Urška", 2),
         needs=("Urška",),
     ),
 )
