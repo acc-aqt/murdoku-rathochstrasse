@@ -534,7 +534,6 @@ html[lang="en"] [lang="sl"], html[lang="sl"] [lang="en"] {{ display: none; }}
   .pick:hover, .action:hover {{ transform: translateY(-2px); }}
   .pick.placed {{ opacity: 0.45; }}
   .pick.selected {{ background: #ffd23f; opacity: 1; transform: translateY(-4px) rotate(-4deg); }}
-  .case.accusing .pick {{ opacity: 1; background: #ffe1de; animation: wiggle 0.6s ease-in-out infinite alternate; }}
   .controls {{ display: flex; align-items: stretch; gap: 9px; }}
   .message {{ flex: 1; margin: 0; padding: 6px 10px; background: #fffbe6; font-size: 13px; }}
   .action {{ padding: 4px 14px; font-size: 13px; }}
@@ -562,7 +561,6 @@ html[lang="en"] [lang="sl"], html[lang="sl"] [lang="en"] {{ display: none; }}
   .play .rules {{ font-size: 12px; }}
   .play .statement:first-child {{ grid-column: auto; }}
 }}
-@keyframes wiggle {{ from {{ transform: rotate(-3deg); }} to {{ transform: rotate(3deg); }} }}
 """
 
 

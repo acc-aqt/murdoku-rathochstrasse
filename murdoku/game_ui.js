@@ -13,15 +13,12 @@
       allPlaced: "Everyone is on the plan. Press Check!",
       placedCount: "{count} of {total} placed.",
       pickedUp: "Picked up {name}. Click a square to put {name} down.",
-      victim: "{name} is the one lying there! Who was alone with {name}?",
-      culprit: "Yes, it was {name}! Case closed. Read on below.",
-      alibi: "{name} has an alibi: {name} was not alone in a room with {victim}. Try again.",
+      solved: "Everyone is where they really were, so it was {name}! Case closed. Read on below.",
       wherePlace: "Where was {name}? Click a square.",
       whereNote: "Where could {name} be? Click every possible square.",
       notesOn: "Notes on: pick a character, then click every square they could be on.",
       placeFirst: "{count} of {total} placed. Put everyone on the plan first.",
       clash: "Some characters share a row or a column. Look for the red rings.",
-      accuse: "Everyone is where they really were! So who did it? Click the culprit above.",
       notQuite: "Not quite: a statement does not hold yet, or nobody was alone in a room with {victim}.",
       confirmClear: "Clear the whole plan and start over?",
       closed: "Case closed. Scroll down for the solution.",
@@ -35,15 +32,13 @@
       allPlaced: "Vsi so na tlorisu. Pritisni Preveri!",
       placedCount: "Postavljenih: {count} od {total}.",
       pickedUp: "{name} je spet v roki. Klikni polje za novo mesto.",
-      victim: "{name} je vendar žrtev! Kdo je bil sam v sobi z žrtvijo?",
-      culprit: "Tako je, krivec je {name}! Primer je rešen. Beri naprej spodaj.",
-      alibi: "{name} ima alibi: sam v sobi z žrtvijo je bil nekdo drug. Poskusi znova.",
+      solved:
+        "Vsi so tam, kjer so res bili, torej je krivec {name}! Primer je rešen. Beri naprej spodaj.",
       wherePlace: "{name}: klikni polje, kamor sodi.",
       whereNote: "{name}: klikni vsa možna polja.",
       notesOn: "Zapiski so vklopljeni: izberi lik, nato klikni vsa polja, kjer bi lahko bil.",
       placeFirst: "Postavljenih: {count} od {total}. Najprej postavi vse na tloris.",
       clash: "Nekateri liki so v isti vrstici ali stolpcu. Poišči rdeče kroge.",
-      accuse: "Vsi so tam, kjer so res bili! Kdo je torej krivec? Klikni ga zgoraj.",
       notQuite: "Ne še: ena od izjav še ne drži ali pa nihče ni bil sam v sobi z žrtvijo.",
       confirmClear: "Počistim ves tloris in začnem znova?",
       closed: "Primer je rešen. Spodaj je rešitev.",
@@ -92,7 +87,6 @@
 
     let state = load();
     let selected = null;
-    let accusing = false;
     let noting = false;
     let said = ["welcome", {}];
 
@@ -203,7 +197,6 @@
         statement.classList.toggle("struck", state.struck.includes(statement.dataset.name));
       });
       root.classList.toggle("solved", state.solved);
-      root.classList.toggle("accusing", accusing);
     }
 
     function changed() {
@@ -213,7 +206,6 @@
 
     function clickCell(cell, kind) {
       if (state.solved) return;
-      accusing = false;
       const occupant = Object.keys(state.placed).find((name) => state.placed[name] === cell);
       if (selected) {
         if (!MurdokuLogic.canStand(kind, isCat[selected])) {
@@ -241,20 +233,6 @@
       changed();
     }
 
-    function accuse(name) {
-      if (name === data.victim) {
-        say("victim", { name });
-      } else if (name === secret.culprit) {
-        accusing = false;
-        state.solved = true;
-        say("culprit", { name });
-        changed();
-        root.querySelector(".solution").scrollIntoView({ behavior: "smooth" });
-      } else {
-        say("alibi", { name, victim: data.victim });
-      }
-    }
-
     function askWhere(name) {
       say(noting ? "whereNote" : "wherePlace", { name });
     }
@@ -269,28 +247,31 @@
 
     function clickPick(name) {
       if (state.solved) return;
-      if (accusing) {
-        accuse(name);
-        return;
-      }
       selected = selected === name ? null : name;
       if (selected) askWhere(name);
       else say("welcome");
       draw();
     }
 
+    function solve() {
+      selected = null;
+      state.solved = true;
+      say("solved", { name: secret.culprit });
+      changed();
+      root.querySelector(".solution").scrollIntoView({ behavior: "smooth" });
+    }
+
     function check() {
       if (state.solved) return;
       const count = Object.keys(state.placed).length;
-      accusing = false;
+      if (MurdokuLogic.isSolved(state.placed, secret.solution)) {
+        solve();
+        return;
+      }
       if (count < total) {
         say("placeFirst", { count, total });
       } else if (MurdokuLogic.conflicts(state.placed).length) {
         say("clash");
-      } else if (MurdokuLogic.isSolved(state.placed, secret.solution)) {
-        accusing = true;
-        selected = null;
-        say("accuse");
       } else {
         say("notQuite", { victim: data.victim });
       }
@@ -306,7 +287,6 @@
       if (!state.solved && hasProgress() && !confirm(text("confirmClear"))) return;
       state = freshState();
       selected = null;
-      accusing = false;
       say("welcome");
       changed();
       window.scrollTo({ top: 0, behavior: "smooth" });

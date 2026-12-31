@@ -9,7 +9,7 @@ around it: eleven characters on an 11×11 plan. Case 4 is a summer barbecue on t
 the terrace furnished for it.
 
 The output is one HTML file holding every case. In a browser it is a game: choose a case, pick a
-character, click a square, press Check, then accuse the culprit. The solution stays hidden until
+character, click a square, then press Check. The solution stays hidden until
 the case is solved, and each case keeps its own progress. Printed, the case on screen is two A4
 pages: the puzzle, then the solution and the reveal.
 
