@@ -611,6 +611,24 @@ def _steffi(colour):
     )
 
 
+def _caro(colour):
+    hair, shade, navy, gold = "#c79a63", "#8a6537", "#27304a", "#d9a441"
+    hoops = "".join(
+        f'<circle cx="{side * 0.52}" cy="0.36" r="0.075" fill="none" stroke="{gold}" stroke-width="0.05"/>'
+        for side in (-1, 1)
+    )
+    return (
+        _long_hair_head(colour, hair=hair, shade=shade, part=0.15, shirt="#fff")
+        + f'<path d="M-0.27 0.72 Q0 0.96 0.27 0.72 L0.3 0.954 A1 1 0 0 1 -0.3 0.954 z" fill="{navy}" '
+        f'stroke="{INK}" stroke-width="0.05" stroke-linejoin="round"/>'
+        + hoops
+        + _brows(shade)
+        + _eyes("#5f7f96")
+        + NOSE
+        + TEETH
+    )
+
+
 PEOPLE = {
     "Alex": _alex,
     "Urška": _urska,
@@ -623,6 +641,7 @@ PEOPLE = {
     "Simon": _simon,
     "Franzi": _franzi,
     "Steffi": _steffi,
+    "Caro": _caro,
 }
 
 CAT_COATS = {

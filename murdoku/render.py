@@ -45,6 +45,7 @@ TOKEN_COLOURS = {
     "Simon": "#6f9c1f",
     "Franzi": "#3f4fb8",
     "Steffi": "#8e2f3a",
+    "Caro": "#1d5c4d",
 }
 
 NO_STATEMENT = "{name} was found motionless. No statement."
