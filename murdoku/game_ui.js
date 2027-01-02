@@ -92,8 +92,11 @@
 
   // One case on the page: its own plan, tray, statements and saved progress.
   function play(root, data) {
-    const secret = JSON.parse(atob(data.secret));
-    const isCat = Object.fromEntries(data.cast.map((character) => [character.name, character.isCat]));
+    const puzzle = {
+      ...JSON.parse(atob(data.secret)),
+      isCat: Object.fromEntries(data.cast.map((character) => [character.name, character.isCat])),
+      victim: data.victim,
+    };
     const total = data.cast.length;
     const STORAGE_KEY = `murdoku-${data.puzzleId}`;
 
@@ -104,42 +107,27 @@
     const notesButton = root.querySelector(".notes-mode");
     const message = root.querySelector(".message");
 
-    let state = load();
-    let selected = null;
-    let noting = false;
+    let game = MurdokuLogic.restore(stored(), puzzle, cellExists);
+    let kept = JSON.stringify(MurdokuLogic.toSave(game));
     let said = ["welcome", {}];
-
-    function freshState() {
-      return { placed: {}, notes: {}, marks: [], struck: [], solved: false };
-    }
 
     function cellExists(cell) {
       return plan.querySelector(`.cell[data-cell="${cell}"]`) !== null;
     }
 
-    function load() {
+    function stored() {
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-        const placed = Object.entries(saved.placed || {}).filter(
-          ([name, cell]) => name in isCat && cellExists(cell),
-        );
-        const notes = Object.entries(saved.notes || {})
-          .filter(([name]) => name in isCat)
-          .map(([name, cells]) => [name, cells.filter(cellExists)]);
-        return {
-          placed: Object.fromEntries(placed),
-          notes: Object.fromEntries(notes),
-          marks: (saved.marks || []).filter(cellExists),
-          struck: (saved.struck || []).filter((name) => name in isCat),
-          solved: saved.solved === true,
-        };
+        return JSON.parse(localStorage.getItem(STORAGE_KEY));
       } catch {
-        return freshState();
+        return null;
       }
     }
 
     function save() {
-      remember(STORAGE_KEY, JSON.stringify(state));
+      const keep = JSON.stringify(MurdokuLogic.toSave(game));
+      if (keep === kept) return;
+      kept = keep;
+      remember(STORAGE_KEY, keep);
     }
 
     function say(key, values = {}) {
@@ -164,9 +152,9 @@
     }
 
     function drawTokens() {
-      const clashing = MurdokuLogic.conflicts(state.placed);
+      const clashing = MurdokuLogic.conflicts(game.placed);
       tokenLayer.replaceChildren();
-      Object.entries(state.placed).forEach(([name, cell]) => {
+      Object.entries(game.placed).forEach(([name, cell]) => {
         const [x, y] = centre(cell);
         tokenLayer.append(shape("use", { href: `#token-${data.key}-${name}`, x, y }));
         if (clashing.includes(name)) {
@@ -177,7 +165,7 @@
 
     function drawMarks() {
       markLayer.replaceChildren();
-      state.marks.forEach((cell) => {
+      game.marks.forEach((cell) => {
         const [x, y] = centre(cell);
         const d = `M${x - 11} ${y - 12} L${x + 12} ${y + 11} M${x + 11} ${y - 11} L${x - 12} ${y + 12}`;
         markLayer.append(shape("path", { d, class: "cross" }));
@@ -185,12 +173,12 @@
     }
 
     function drawNotes() {
-      const occupied = Object.values(state.placed);
+      const occupied = Object.values(game.placed);
       noteLayer.replaceChildren();
       data.cast.forEach(({ name }, slot) => {
-        if (name in state.placed) return;
+        if (name in game.placed) return;
         const [dx, dy] = MurdokuLogic.noteOffset(slot, total);
-        (state.notes[name] || [])
+        (game.notes[name] || [])
           .filter((cell) => !occupied.includes(cell))
           .forEach((cell) => {
             const [x, y] = centre(cell);
@@ -203,135 +191,61 @@
       drawTokens();
       drawMarks();
       drawNotes();
-      notesButton.setAttribute("aria-pressed", String(noting));
-      const occupied = Object.values(state.placed);
+      notesButton.setAttribute("aria-pressed", String(game.noting));
+      const occupied = Object.values(game.placed);
       plan.querySelectorAll("[data-label]").forEach((label) => {
         label.style.visibility = occupied.includes(label.dataset.label) ? "hidden" : "";
       });
       root.querySelectorAll(".pick").forEach((button) => {
-        button.classList.toggle("selected", button.dataset.name === selected);
-        button.classList.toggle("placed", button.dataset.name in state.placed);
+        button.classList.toggle("selected", button.dataset.name === game.selected);
+        button.classList.toggle("placed", button.dataset.name in game.placed);
       });
       root.querySelectorAll(".statement").forEach((statement) => {
-        statement.classList.toggle("struck", state.struck.includes(statement.dataset.name));
+        statement.classList.toggle("struck", game.struck.includes(statement.dataset.name));
       });
-      root.classList.toggle("solved", state.solved);
+      root.classList.toggle("solved", game.solved);
     }
 
-    function changed() {
+    function take(turn) {
+      game = turn.game;
+      if (turn.say) say(...turn.say);
       save();
       draw();
     }
 
-    function clickCell(cell, kind) {
-      if (state.solved) return;
-      const occupant = Object.keys(state.placed).find((name) => state.placed[name] === cell);
-      if (selected) {
-        if (!MurdokuLogic.canStand(kind, isCat[selected])) {
-          say(kind === "blocked" ? "blocked" : "catsOnly");
-          return;
-        }
-        if (noting) {
-          state.notes = MurdokuLogic.toggleNote(state.notes, selected, cell);
-          say("keepNoting", { name: selected });
-          changed();
-          return;
-        }
-        state.placed = MurdokuLogic.place(state.placed, selected, cell);
-        state.marks = state.marks.filter((mark) => mark !== cell);
-        selected = null;
-        const count = Object.keys(state.placed).length;
-        say(count === total ? "allPlaced" : "placedCount", { count, total });
-      } else if (occupant) {
-        state.placed = MurdokuLogic.remove(state.placed, occupant);
-        selected = occupant;
-        say("pickedUp", { name: occupant });
-      } else if (kind !== "blocked") {
-        state.marks = MurdokuLogic.toggleMark(state.marks, cell);
-      }
-      changed();
-    }
-
-    function askWhere(name) {
-      say(noting ? "whereNote" : "wherePlace", { name });
-    }
-
-    function toggleNoting() {
-      if (state.solved) return;
-      noting = !noting;
-      if (selected) askWhere(selected);
-      else say(noting ? "notesOn" : "welcome");
-      draw();
-    }
-
-    function clickPick(name) {
-      if (state.solved) return;
-      selected = selected === name ? null : name;
-      if (selected) askWhere(name);
-      else say("welcome");
-      draw();
-    }
-
-    function solve() {
-      selected = null;
-      state.solved = true;
-      say("solved", { name: secret.culprit });
-      changed();
-      root.querySelector(".solution").scrollIntoView({ behavior: "smooth" });
-    }
-
     function check() {
-      if (state.solved) return;
-      const count = Object.keys(state.placed).length;
-      if (MurdokuLogic.isSolved(state.placed, secret.solution)) {
-        solve();
-        return;
+      const wasSolved = game.solved;
+      take(MurdokuLogic.check(game, puzzle));
+      if (game.solved && !wasSolved) {
+        root.querySelector(".solution").scrollIntoView({ behavior: "smooth" });
       }
-      if (count < total) {
-        say("placeFirst", { count, total });
-      } else if (MurdokuLogic.conflicts(state.placed).length) {
-        say("clash");
-      } else {
-        say("notQuite", { victim: data.victim });
-      }
-      draw();
-    }
-
-    function hasProgress() {
-      const noted = Object.values(state.notes).flat().length;
-      return Object.keys(state.placed).length + noted + state.marks.length + state.struck.length > 0;
     }
 
     function startOver() {
-      if (!state.solved && hasProgress() && !confirm(text("confirmClear"))) return;
-      state = freshState();
-      selected = null;
-      say("welcome");
-      changed();
+      const asks = !game.solved && MurdokuLogic.hasProgress(game);
+      if (asks && !confirm(text("confirmClear"))) return;
+      take(MurdokuLogic.startOver(game));
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function toggleStruck(name) {
-      state.struck = MurdokuLogic.toggleMark(state.struck, name);
-      changed();
-    }
-
     plan.querySelectorAll(".cell").forEach((cell) => {
-      cell.addEventListener("click", () => clickCell(cell.dataset.cell, cell.dataset.kind));
+      cell.addEventListener("click", () => {
+        take(MurdokuLogic.click(game, cell.dataset.cell, cell.dataset.kind, puzzle));
+      });
     });
     root.querySelectorAll(".pick").forEach((button) => {
-      button.addEventListener("click", () => clickPick(button.dataset.name));
+      button.addEventListener("click", () => take(MurdokuLogic.pick(game, button.dataset.name)));
     });
     root.querySelectorAll(".statement").forEach((statement) => {
-      statement.addEventListener("click", () => toggleStruck(statement.dataset.name));
+      statement.addEventListener("click", () => take(MurdokuLogic.strike(game, statement.dataset.name)));
     });
     root.querySelector(".check").addEventListener("click", check);
-    notesButton.addEventListener("click", toggleNoting);
+    notesButton.addEventListener("click", () => take(MurdokuLogic.toggleNotes(game)));
     root.querySelectorAll(".start-over").forEach((button) => {
       button.addEventListener("click", startOver);
     });
 
-    if (state.solved) say("closed");
+    if (game.solved) say("closed");
     draw();
     return { retell };
   }
