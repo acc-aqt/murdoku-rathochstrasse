@@ -346,7 +346,7 @@ TRUE_FLAT = Plan(
         **_pieces(CAT_SPOT, "Standing desk", (11, 1)),
         **_pieces(SEAT, "Garden chair", (1, 6), (1, 8), (13, 8), (14, 7), (14, 9), (15, 8)),
         **_pieces(CAT_SPOT, "Garden table", (1, 7), (14, 8)),
-        **_pieces(SEAT, "Sun lounger", (10, 12), (15, 11)),
+        **_pieces(SEAT, "Sun lounger", (14, 12), (15, 11)),
         **_pieces(BLOCKED, "Parasol", (14, 10)),
         **_pieces(CAT_SPOT, "Drinks cooler", (13, 5)),
         **_pieces(BLOCKED, "Plant", (7, 13), (12, 1), (15, 1), (15, 13)),

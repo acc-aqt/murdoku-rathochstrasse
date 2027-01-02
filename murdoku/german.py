@@ -196,9 +196,9 @@ GERMAN = {
         "Manouche war auf dem Schreibtisch oder auf dem Stehschreibtisch."
     ),
     "Mathias was in the kitchen.": "Mathias war in der Küche.",
-    "Sarah was under the shower.": "Sarah war unter der Dusche.",
-    "Žana was in a room with a wardrobe, exactly three rows south of Berlioz.": (
-        "Žana war in einem Raum mit einem Kleiderschrank, genau drei Zeilen südlich von Berlioz."
+    "Sarah was in the bathroom, further east than Mathias.": "Sarah war im Bad, weiter östlich als Mathias.",
+    "Žana was in a room with a wardrobe, exactly two rows south of Berlioz.": (
+        "Žana war in einem Raum mit einem Kleiderschrank, genau zwei Zeilen südlich von Berlioz."
     ),
     "Brin was alone in his room, with not even a cat, exactly one column east of Ole.": (
         "Brin war allein in seinem Raum, ohne auch nur eine Katze, genau eine Spalte östlich von Ole."
@@ -206,16 +206,16 @@ GERMAN = {
     "Ole was out on the terrace, in the row directly north of Manouche.": (
         "Ole war draußen auf der Terrasse, in der Zeile direkt nördlich von Manouche."
     ),
-    "Mina was one of exactly five people out on the terrace, further north than Mathias.": (
-        "Mina war eine von genau fünf Menschen draußen auf der Terrasse, weiter nördlich als Mathias."
+    "Mina was one of exactly five people out on the terrace, further north than Sarah.": (
+        "Mina war eine von genau fünf Menschen draußen auf der Terrasse, weiter nördlich als Sarah."
     ),
     "Simon was further east than everybody else, and further north than Mathias.": (
         "Simon war weiter östlich als alle anderen und weiter nördlich als Mathias."
     ),
-    "Franzi was lying on a sun lounger, in the row directly south of Steffi.": (
-        "Franzi lag auf einer Sonnenliege, in der Zeile direkt südlich von Steffi."
+    "Franzi was lying on a sun lounger.": "Franzi lag auf einer Sonnenliege.",
+    "Steffi was exactly three rows north and two columns east of Urška.": (
+        "Steffi war genau drei Zeilen nördlich und zwei Spalten östlich von Urška."
     ),
-    "Steffi was exactly two columns east of Urška.": "Steffi war genau zwei Spalten östlich von Urška.",
     "Urška was {where}, and the only other one in the room was {culprit}. But nobody harmed her. The "
     "two had made a bet: whoever speaks first mixes the next round of spritz. Urška lay down, shut "
     "her eyes and did not move a muscle, so as not to laugh. {culprit} cracked first, burst out "
