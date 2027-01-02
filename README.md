@@ -30,7 +30,8 @@ node --test tests/game_logic.test.js   # checks the rules of the game board
 - `murdoku/horizontal_host.py`: the same eleven at a barbecue, with clues that relate and count characters.
 - `murdoku/silent_spritz.py`: the last case, with Franzi and Steffi as guests, on the true plan with two rows to spare.
 - `murdoku/german.py`, `murdoku/slovenian.py`: the German and the Slovenian for every English text.
-- `murdoku/languages.py`: the languages the page carries, all at once, with a toggle between them.
+- `murdoku/english.py`: how English says where someone is, as the other two languages do.
+- `murdoku/languages.py`: the languages the page carries, all at once, with a toggle between them, and the game's messages.
 - `murdoku/solver.py`: finds every placement that fits the rules and clues, and how far a case is solved without guessing.
 - `murdoku/render.py`, `murdoku/art.py`: draw the page and the comic artwork.
 - `murdoku/game.py`: the board data the page needs to be playable.

@@ -7,6 +7,7 @@ from murdoku.cases import CASES
 from murdoku.game import cell_key, cell_kind, game_data, game_script, page_data
 from murdoku import german, slovenian
 from murdoku.german import GERMAN
+from murdoku.languages import LANGUAGE_NAMES, MESSAGES, reveal_in_every_language
 from murdoku.render import document
 from murdoku.slovenian import SLOVENIAN
 from murdoku.solver import culprit, solutions
@@ -82,6 +83,22 @@ class GameDataTest(unittest.TestCase):
             self.assertEqual(set(phrases.IN_ROOM), rooms, phrases.__name__)
             self.assertEqual(set(phrases.ON_FURNITURE), cat_places, phrases.__name__)
 
+    def test_the_reveal_says_in_every_language_where_the_victim_lay(self):
+        told = reveal_in_every_language(
+            CASES[1].reveal, "Sofa", "Living room", "Mathias", ("Alex", "Urška"), "Kitchen"
+        )
+        self.assertEqual(list(told), list(LANGUAGE_NAMES))
+        self.assertIn("Manouche was on the sofa in the Living room, and the only other one in the room was Mathias.", told["en"])
+        self.assertIn("Alex and Urška were in the kitchen the whole time.", told["en"])
+        self.assertIn("Alex und Urška waren die ganze Zeit in der Küche.", told["de"])
+        self.assertIn("Manouche leži na kavču v dnevni sobi, z njo v sobi pa je samo Mathias.", told["sl"])
+        self.assertIn("Alex in Urška sta ves čas v kuhinji.", told["sl"])
+
+    def test_the_reveal_says_in_every_language_when_the_victim_lay_on_the_floor(self):
+        told = reveal_in_every_language(CASES[1].reveal, None, "Study", "Mathias", ("Alex", "Urška"), "Kitchen")
+        self.assertIn("Manouche was on the floor of the Study, ", told["en"])
+        self.assertIn(" auf dem Boden im Arbeitszimmer, ", told["de"])
+        self.assertIn("Manouche leži na tleh v kabinetu, ", told["sl"])
 
 class EveryCaseOnOnePageTest(unittest.TestCase):
     @classmethod
@@ -148,6 +165,18 @@ class EveryCaseOnOnePageTest(unittest.TestCase):
         self.assertEqual([case["key"] for case in data["cases"]], [case.key for case in CASES])
         self.assertEqual(len({case["puzzleId"] for case in data["cases"]}), len(CASES))
         self.assertEqual(set(data["title"]), {"en", "de", "sl"})
+
+    def test_the_scripts_get_every_message_in_every_language(self):
+        messages = page_data(self.solved)["messages"]
+        self.assertEqual(list(messages), list(LANGUAGE_NAMES))
+        self.assertEqual(messages["en"], MESSAGES)
+        for language, texts in messages.items():
+            self.assertEqual(set(texts), set(MESSAGES), language)
+        self.assertEqual(messages["de"]["blocked"], "Dort kann niemand sein.")
+        self.assertEqual(messages["sl"]["placedCount"], "Postavljenih: {count} od {total}.")
+
+    def test_the_script_keeps_no_messages_of_its_own(self):
+        self.assertNotIn("Nobody can be there.", game_script())
 
 
 if __name__ == "__main__":

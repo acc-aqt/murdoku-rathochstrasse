@@ -3,67 +3,6 @@
   const SVG = "http://www.w3.org/2000/svg";
   const LANGUAGE_KEY = "murdoku-language";
   const CASE_KEY = "murdoku-case";
-  const MESSAGES = {
-    en: {
-      welcome:
-        "Pick a character above, then click a square. Turn on Notes to mark every square a character could be on.",
-      blocked: "Nobody can be there.",
-      catsOnly: "Only a cat fits there.",
-      keepNoting: "Keep clicking: mark every square {name} could be on.",
-      allPlaced: "Everyone is on the plan. Press Check!",
-      placedCount: "{count} of {total} placed.",
-      pickedUp: "Picked up {name}. Click a square to put {name} down.",
-      solved: "Everyone is where they really were, so it was {name}! Case closed. Read on below.",
-      wherePlace: "Where was {name}? Click a square.",
-      whereNote: "Where could {name} be? Click every possible square.",
-      notesOn: "Notes on: pick a character, then click every square they could be on.",
-      placeFirst: "{count} of {total} placed. Put everyone on the plan first.",
-      clash: "Some characters share a row or a column. Look for the red rings.",
-      notQuite: "Not quite: a statement does not hold yet, or nobody was alone in a room with {victim}.",
-      confirmClear: "Clear the whole plan and start over?",
-      closed: "Case closed. Scroll down for the solution.",
-    },
-    de: {
-      welcome:
-        "Wähle oben eine Figur, dann klicke auf ein Feld. Schalte Notizen ein und markiere jedes Feld, auf dem eine Figur sein könnte.",
-      blocked: "Dort kann niemand sein.",
-      catsOnly: "Dort passt nur eine Katze hin.",
-      keepNoting: "Klick weiter: Markiere jedes Feld, auf dem {name} sein könnte.",
-      allPlaced: "Alle sind auf dem Plan. Drück auf Prüfen!",
-      placedCount: "{count} von {total} gesetzt.",
-      pickedUp: "{name} ist wieder in der Hand. Klicke auf ein Feld für den neuen Platz.",
-      solved: "Alle sind dort, wo sie wirklich waren, also war es {name}! Fall gelöst. Lies unten weiter.",
-      wherePlace: "Wo war {name}? Klicke auf ein Feld.",
-      whereNote: "Wo könnte {name} sein? Klicke auf jedes mögliche Feld.",
-      notesOn: "Notizen an: Wähle eine Figur, dann klicke auf jedes Feld, auf dem sie sein könnte.",
-      placeFirst: "{count} von {total} gesetzt. Setze erst alle auf den Plan.",
-      clash: "Einige Figuren teilen sich eine Zeile oder eine Spalte. Achte auf die roten Ringe.",
-      notQuite: "Noch nicht ganz: Eine Aussage stimmt noch nicht, oder niemand war mit {victim} allein in einem Raum.",
-      confirmClear: "Den ganzen Plan leeren und neu anfangen?",
-      closed: "Fall gelöst. Die Lösung steht weiter unten.",
-    },
-    sl: {
-      welcome:
-        "Zgoraj izberi lik, nato klikni polje. Vklopi Zapiske in označi vsa polja, kjer bi lik lahko bil.",
-      blocked: "Tam ne more biti nihče.",
-      catsOnly: "Tja lahko samo mačka.",
-      keepNoting: "{name}: klikaj naprej in označi vsa možna polja.",
-      allPlaced: "Vsi so na tlorisu. Pritisni Preveri!",
-      placedCount: "Postavljenih: {count} od {total}.",
-      pickedUp: "{name} je spet v roki. Klikni polje za novo mesto.",
-      solved:
-        "Vsi so tam, kjer so res bili, torej je krivec {name}! Primer je rešen. Beri naprej spodaj.",
-      wherePlace: "{name}: klikni polje, kamor sodi.",
-      whereNote: "{name}: klikni vsa možna polja.",
-      notesOn: "Zapiski so vklopljeni: izberi lik, nato klikni vsa polja, kjer bi lahko bil.",
-      placeFirst: "Postavljenih: {count} od {total}. Najprej postavi vse na tloris.",
-      clash: "Nekateri liki so v isti vrstici ali stolpcu. Poišči rdeče kroge.",
-      notQuite: "Ne še: ena od izjav še ne drži ali pa nihče ni bil sam v sobi z žrtvijo.",
-      confirmClear: "Počistim ves tloris in začnem znova?",
-      closed: "Primer je rešen. Spodaj je rešitev.",
-    },
-  };
-
   const page = JSON.parse(document.getElementById("game-data").textContent);
   let language = startingLanguage();
 
@@ -74,12 +13,12 @@
     } catch {
       // Without storage the language follows the browser.
     }
-    if (saved in MESSAGES) return saved;
-    return Object.keys(MESSAGES).find((code) => navigator.language.startsWith(code)) ?? "en";
+    if (saved in page.messages) return saved;
+    return Object.keys(page.messages).find((code) => navigator.language.startsWith(code)) ?? "en";
   }
 
   function text(key, values = {}) {
-    return MESSAGES[language][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+    return page.messages[language][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
   }
 
   function remember(key, value) {

@@ -310,6 +310,39 @@ SLOVENIAN = {
     "Parasol": "Sončnik",
     "Drinks cooler": "Hladilna torba",
     "Grill": "Žar",
+    # What the game says while it is played
+    "Pick a character above, then click a square. Turn on Notes to mark every square a character could be on.": (
+        "Zgoraj izberi lik, nato klikni polje. Vklopi Zapiske in označi vsa polja, kjer bi lik lahko bil."
+    ),
+    "Nobody can be there.": "Tam ne more biti nihče.",
+    "Only a cat fits there.": "Tja lahko samo mačka.",
+    "Keep clicking: mark every square {name} could be on.": (
+        "{name}: klikaj naprej in označi vsa možna polja."
+    ),
+    "Everyone is on the plan. Press Check!": "Vsi so na tlorisu. Pritisni Preveri!",
+    "{count} of {total} placed.": "Postavljenih: {count} od {total}.",
+    "Picked up {name}. Click a square to put {name} down.": (
+        "{name} je spet v roki. Klikni polje za novo mesto."
+    ),
+    "Everyone is where they really were, so it was {name}! Case closed. Read on below.": (
+        "Vsi so tam, kjer so res bili, torej je krivec {name}! Primer je rešen. Beri naprej spodaj."
+    ),
+    "Where was {name}? Click a square.": "{name}: klikni polje, kamor sodi.",
+    "Where could {name} be? Click every possible square.": "{name}: klikni vsa možna polja.",
+    "Notes on: pick a character, then click every square they could be on.": (
+        "Zapiski so vklopljeni: izberi lik, nato klikni vsa polja, kjer bi lahko bil."
+    ),
+    "{count} of {total} placed. Put everyone on the plan first.": (
+        "Postavljenih: {count} od {total}. Najprej postavi vse na tloris."
+    ),
+    "Some characters share a row or a column. Look for the red rings.": (
+        "Nekateri liki so v isti vrstici ali stolpcu. Poišči rdeče kroge."
+    ),
+    "Not quite: a statement does not hold yet, or nobody was alone in a room with {victim}.": (
+        "Ne še: ena od izjav še ne drži ali pa nihče ni bil sam v sobi z žrtvijo."
+    ),
+    "Clear the whole plan and start over?": "Počistim ves tloris in začnem znova?",
+    "Case closed. Scroll down for the solution.": "Primer je rešen. Spodaj je rešitev.",
 }
 
 AND = "in"
@@ -352,3 +385,12 @@ ON_FURNITURE = {
     "Sun lounger": "na ležalniku",
     "Drinks cooler": "na hladilni torbi",
 }
+
+
+def where(spot, room):
+    """Where someone lay in a room: on a piece of furniture, or on the floor when spot is None."""
+    return f"{ON_FURNITURE[spot] if spot else ON_THE_FLOOR} {IN_ROOM[room]}"
+
+
+def hosts_room(room):
+    return IN_ROOM[room]

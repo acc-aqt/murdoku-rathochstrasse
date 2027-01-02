@@ -315,6 +315,41 @@ GERMAN = {
     "Parasol": "Sonnenschirm",
     "Drinks cooler": "Kühlbox",
     "Grill": "Grill",
+    # What the game says while it is played
+    "Pick a character above, then click a square. Turn on Notes to mark every square a character could be on.": (
+        "Wähle oben eine Figur, dann klicke auf ein Feld. Schalte Notizen ein und markiere jedes Feld, auf dem eine Figur sein könnte."
+    ),
+    "Nobody can be there.": "Dort kann niemand sein.",
+    "Only a cat fits there.": "Dort passt nur eine Katze hin.",
+    "Keep clicking: mark every square {name} could be on.": (
+        "Klick weiter: Markiere jedes Feld, auf dem {name} sein könnte."
+    ),
+    "Everyone is on the plan. Press Check!": "Alle sind auf dem Plan. Drück auf Prüfen!",
+    "{count} of {total} placed.": "{count} von {total} gesetzt.",
+    "Picked up {name}. Click a square to put {name} down.": (
+        "{name} ist wieder in der Hand. Klicke auf ein Feld für den neuen Platz."
+    ),
+    "Everyone is where they really were, so it was {name}! Case closed. Read on below.": (
+        "Alle sind dort, wo sie wirklich waren, also war es {name}! Fall gelöst. Lies unten weiter."
+    ),
+    "Where was {name}? Click a square.": "Wo war {name}? Klicke auf ein Feld.",
+    "Where could {name} be? Click every possible square.": (
+        "Wo könnte {name} sein? Klicke auf jedes mögliche Feld."
+    ),
+    "Notes on: pick a character, then click every square they could be on.": (
+        "Notizen an: Wähle eine Figur, dann klicke auf jedes Feld, auf dem sie sein könnte."
+    ),
+    "{count} of {total} placed. Put everyone on the plan first.": (
+        "{count} von {total} gesetzt. Setze erst alle auf den Plan."
+    ),
+    "Some characters share a row or a column. Look for the red rings.": (
+        "Einige Figuren teilen sich eine Zeile oder eine Spalte. Achte auf die roten Ringe."
+    ),
+    "Not quite: a statement does not hold yet, or nobody was alone in a room with {victim}.": (
+        "Noch nicht ganz: Eine Aussage stimmt noch nicht, oder niemand war mit {victim} allein in einem Raum."
+    ),
+    "Clear the whole plan and start over?": "Den ganzen Plan leeren und neu anfangen?",
+    "Case closed. Scroll down for the solution.": "Fall gelöst. Die Lösung steht weiter unten.",
 }
 
 AND = "und"
@@ -357,3 +392,12 @@ ON_FURNITURE = {
     "Sun lounger": "auf der Sonnenliege",
     "Drinks cooler": "auf der Kühlbox",
 }
+
+
+def where(spot, room):
+    """Where someone lay in a room: on a piece of furniture, or on the floor when spot is None."""
+    return f"{ON_FURNITURE[spot] if spot else ON_THE_FLOOR} {IN_ROOM[room]}"
+
+
+def hosts_room(room):
+    return IN_ROOM[room]

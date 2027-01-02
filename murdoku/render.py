@@ -7,7 +7,7 @@ from murdoku.art import FURNITURE_ART, INK, face, paw
 from murdoku.case import TITLE
 from murdoku.game import cell_key, cell_kind, game_script, page_data
 from murdoku.grid import BLOCKED, CAT_SPOT, SIDES, TERRACE
-from murdoku.languages import LANGUAGE_NAMES, PHRASES, TRANSLATIONS, in_every_language
+from murdoku.languages import LANGUAGE_NAMES, in_every_language, reveal_in_every_language
 from murdoku.solver import culprit
 
 CELL = 56
@@ -433,24 +433,8 @@ def _reveal(case, positions):
     spot = plan.furniture_name(victim_cell)
     room = plan.room_names[plan.room_at(victim_cell)]
     hosts_room = plan.room_names[plan.room_at(positions[case.hosts[0]])]
-    where = f"on the {spot.lower()} in the {room}" if spot else f"on the floor of the {room}"
     who = culprit(puzzle, positions)
-    told = {
-        "en": case.reveal.format(
-            where=where,
-            culprit=who,
-            hosts=" and ".join(case.hosts),
-            hosts_room=hosts_room.lower(),
-        )
-    }
-    for language, phrases in PHRASES.items():
-        told[language] = TRANSLATIONS[language][case.reveal].format(
-            where=f"{phrases.ON_FURNITURE[spot] if spot else phrases.ON_THE_FLOOR} {phrases.IN_ROOM[room]}",
-            culprit=who,
-            hosts=f" {phrases.AND} ".join(case.hosts),
-            hosts_room=phrases.IN_ROOM[hosts_room],
-        )
-    return _spans(told)
+    return _spans(reveal_in_every_language(case.reveal, spot, room, who, case.hosts, hosts_room))
 
 
 def _tag(case):
