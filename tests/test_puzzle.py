@@ -1,10 +1,26 @@
 import unittest
 from dataclasses import replace
 
-from murdoku import horizontal_host, lifeless_cat, petrified_tomcat, silent_spritz, vanished_sausage
+from murdoku import (
+    false_coffee,
+    horizontal_host,
+    lifeless_cat,
+    petrified_tomcat,
+    silent_spritz,
+    vanished_sausage,
+)
 from murdoku.cases import CASES
-from murdoku.grid import CAT_SPOT, FLAT, FLAT_WITH_TERRACE, SUMMER_TERRACE, TERRACE, TRUE_FLAT, Plan
-from murdoku.clues import north_of
+from murdoku.grid import (
+    CAT_SPOT,
+    FLAT,
+    FLAT_WITH_TERRACE,
+    SUMMER_TERRACE,
+    TERRACE,
+    TRUE_FLAT,
+    TRUE_FLAT_FOR_COFFEE,
+    Plan,
+)
+from murdoku.clues import north_of, not_in_room_with
 from murdoku.solver import (
     CellCondition,
     Character,
@@ -45,10 +61,11 @@ class PlanTest(unittest.TestCase):
             self.assertEqual(plan.size, len(case.puzzle.cast), case.key)
             self.assertGreaterEqual(plan.rows, plan.size, case.key)
 
-    def test_only_the_true_flat_has_rows_to_spare(self):
+    def test_only_the_cases_on_the_true_flat_have_rows_to_spare(self):
         spare = {case.key: case.puzzle.plan.rows - case.puzzle.plan.size for case in CASES}
-        self.assertEqual({key for key, rows in spare.items() if rows}, {silent_spritz.CASE.key})
-        self.assertEqual(spare[silent_spritz.CASE.key], 2)
+        on_the_true_flat = {silent_spritz.CASE.key, false_coffee.CASE.key}
+        self.assertEqual({key for key, rows in spare.items() if rows}, on_the_true_flat)
+        self.assertEqual({spare[key] for key in on_the_true_flat}, {2})
 
 
 class EveryCaseTest(unittest.TestCase):
@@ -65,11 +82,12 @@ class EveryCaseTest(unittest.TestCase):
             for character in case.puzzle.cast:
                 self.assertTrue(plan.can_stand(positions[character.name], character.is_cat))
 
-    def test_one_guest_was_alone_with_the_victim(self):
+    def test_one_guest_was_alone_with_the_victim_except_over_the_false_coffee(self):
         for case in CASES:
             guilty = culprit(case.puzzle, solved(case)[0])
             self.assertIsNotNone(guilty, case.key)
-            self.assertNotIn(guilty, case.hosts, case.key)
+            if case is not false_coffee.CASE:
+                self.assertNotIn(guilty, case.hosts, case.key)
 
     def test_every_character_but_the_victim_has_one_clue(self):
         for case in HARD_CASES:
@@ -368,8 +386,7 @@ class SilentSpritzTest(unittest.TestCase):
         cls.plan = cls.case.puzzle.plan
         cls.positions = solved(cls.case)[0]
 
-    def test_it_is_the_last_case_and_plays_on_the_true_flat(self):
-        self.assertIs(CASES[-1], self.case)
+    def test_it_plays_on_the_true_flat(self):
         self.assertIs(self.plan, TRUE_FLAT)
         self.assertEqual((self.plan.rows, self.plan.size), (15, 13))
 
@@ -397,6 +414,74 @@ class SilentSpritzTest(unittest.TestCase):
         beside = {self.plan.furniture_name(cell) for cell in self.plan.neighbours(self.positions["Alex"])}
         self.assertIn("Drinks cooler", beside)
         self.assertIn("drinks cooler", self.case.reveal)
+
+
+def indoors(plan):
+    return {cell: piece for cell, piece in plan.furniture.items() if plan.room_at(cell) != TERRACE}
+
+
+def outdoors(plan):
+    return {cell: piece for cell, piece in plan.furniture.items() if plan.room_at(cell) == TERRACE}
+
+
+class FalseCoffeeTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.case = false_coffee.CASE
+        cls.plan = cls.case.puzzle.plan
+        cls.positions = solved(cls.case)[0]
+
+    def test_it_is_the_last_case_and_plays_on_the_true_flat_laid_for_coffee(self):
+        self.assertIs(CASES[-1], self.case)
+        self.assertIs(self.plan, TRUE_FLAT_FOR_COFFEE)
+        self.assertEqual(self.plan.room_rows, TRUE_FLAT.room_rows)
+
+    def test_the_flat_is_furnished_indoors_as_for_the_silent_spritz(self):
+        self.assertEqual(indoors(self.plan), indoors(TRUE_FLAT))
+
+    def test_the_terrace_has_the_same_pieces_in_other_places(self):
+        here, there = outdoors(self.plan), outdoors(TRUE_FLAT)
+        self.assertEqual(sorted(piece.name for piece in here.values()), sorted(piece.name for piece in there.values()))
+        self.assertNotEqual(here, there)
+
+    def test_caro_comes_and_simon_stays_away(self):
+        names = [character.name for character in self.case.puzzle.cast]
+        self.assertEqual(
+            names,
+            ["Alex", "Urška", "Berlioz", "Manouche", "Mathias", "Sarah", "Žana", "Brin", "Ole", "Mina"]
+            + ["Franzi", "Steffi", "Caro"],
+        )
+
+    def test_caro_is_the_victim_and_lies_on_the_sofa(self):
+        self.assertEqual(self.case.puzzle.victim, "Caro")
+        self.assertEqual(self.plan.furniture_name(self.positions["Caro"]), "Sofa")
+
+    def test_alex_the_host_was_alone_with_her(self):
+        self.assertEqual(culprit(self.case.puzzle, self.positions), "Alex")
+
+    def test_urska_is_in_the_kitchen_as_the_reveal_says(self):
+        self.assertEqual(self.plan.room_names[self.plan.room_at(self.positions["Urška"])], "Kitchen")
+        self.assertIn("from the kitchen", self.case.reveal)
+
+    def test_no_clue_alone_says_where_anybody_was(self):
+        self.assertEqual(placements_without_guessing(self.case.puzzle), {})
+
+
+class NotInRoomWithTest(unittest.TestCase):
+    def test_it_holds_for_two_in_different_rooms_and_fails_for_two_in_the_same(self):
+        plan = Plan(
+            room_rows=("AB", "AB"),
+            room_names={"A": "Hall", "B": "Den"},
+            furniture={},
+            doors=(),
+            windows=(),
+            room_labels={},
+            compass=(0, 0),
+        )
+        apart = not_in_room_with(plan, "Bo")
+        self.assertEqual(apart.reads, ("Bo",))
+        self.assertTrue(apart.holds("Ada", {"Ada": (1, 1), "Bo": (2, 2)}))
+        self.assertFalse(apart.holds("Ada", {"Ada": (1, 1), "Bo": (2, 1)}))
 
 
 if __name__ == "__main__":

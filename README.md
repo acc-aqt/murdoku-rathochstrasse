@@ -22,13 +22,14 @@ python3 -m unittest         # checks every case has exactly one solution, and th
 node --test tests/game_logic.test.js   # checks the rules of the game board
 ```
 
-- `murdoku/grid.py`: the flat as a plan of rooms, furniture, doors and windows: drawn small, alone, with the terrace around it, with that terrace set for summer, and true to the real layout.
+- `murdoku/grid.py`: the flat as a plan of rooms, furniture, doors and windows: drawn small, alone, with the terrace around it, with that terrace set for summer, true to the real layout, and that layout with the terrace laid for coffee.
 - `murdoku/case.py`, `murdoku/cases.py`: what a case is made of, and the list of cases.
 - `murdoku/vanished_sausage.py`: the warm-up case, six characters on the small plan.
 - `murdoku/lifeless_cat.py`: the cast, the clues and the texts of the first case on the whole flat.
 - `murdoku/petrified_tomcat.py`: the next case, on the flat with its terrace and eleven characters.
 - `murdoku/horizontal_host.py`: the same eleven at a barbecue, with clues that relate and count characters.
-- `murdoku/silent_spritz.py`: the last case, with Franzi and Steffi as guests, on the true plan with two rows to spare.
+- `murdoku/silent_spritz.py`: Franzi and Steffi as guests, on the true plan with two rows to spare.
+- `murdoku/false_coffee.py`: the last case, with Caro as a guest, on the true plan with the terrace laid for coffee.
 - `murdoku/german.py`, `murdoku/slovenian.py`: the German and the Slovenian for every English text.
 - `murdoku/english.py`: how English says where someone is, as the other two languages do.
 - `murdoku/languages.py`: the languages the page carries, all at once, with a toggle between them, and the game's messages.

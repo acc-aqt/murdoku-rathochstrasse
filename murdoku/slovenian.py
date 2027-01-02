@@ -222,6 +222,66 @@ SLOVENIAN = {
         "premakne niti za las, da se ne bi zasmejala. {culprit} popusti prva, bruhne v smeh in gre mešat "
         "naslednjo rundo. Alex ne opazi ničesar. Zunaj pri hladilni torbi išče led."
     ),
+    # The case of the false coffee
+    "The Case of the False Coffee": "Primer lažne kave",
+    "It is coffee and cake at Rathochstraße, and the espresso machine has been hissing all afternoon. "
+    "Caro, who never says no to a coffee, has only just emptied her cup when she is found lying motionless. "
+    "Nobody admits to anything. "
+    "Work out where everyone was at that moment, and who was alone in a room with her.": (
+        "Na Rathochstraße je čas za kavo in pecivo, aparat za espresso pa sika že vse popoldne. "
+        "Caro, ki kavi nikoli ne reče ne, je ravno izpraznila skodelico, ko jo najdejo negibno ležečo. "
+        "Nihče ničesar ne prizna. "
+        "Ugotovi, kje je bil kdo v tistem trenutku in kdo je bil z njo sam v sobi."
+    ),
+    "The culprit is the one character who was alone in a room with Caro.": (
+        "Krivec je edini lik, ki je bil s Caro sam v sobi."
+    ),
+    "Alex was beside the fireplace, exactly three rows north of Caro.": (
+        "Alex je bil ob kaminu, natanko tri vrstice severno od Caro."
+    ),
+    "Urška was in the row directly south of Steffi.": (
+        "Urška je bila v vrstici tik južno od Steffi."
+    ),
+    "Berlioz was on a garden table.": (
+        "Berlioz je bil na vrtni mizi."
+    ),
+    "Mathias was sitting on a toilet, exactly one column west of Caro.": (
+        "Mathias je sedel na stranišču, natanko en stolpec zahodno od Caro."
+    ),
+    "Sarah was in the row directly north of Mathias, exactly two columns west of him.": (
+        "Sarah je bila v vrstici tik severno od Mathiasa, natanko dva stolpca zahodno od njega."
+    ),
+    "Žana was not in a room with Ole.": (
+        "Žana ni bila v isti sobi kot Ole."
+    ),
+    "Brin was alone in his room, with not even a cat, in the row directly south of Alex.": (
+        "Brin je bil sam v svoji sobi, brez ene same mačke, v vrstici tik južno od Alexa."
+    ),
+    "Ole was exactly two rows south of Franzi.": (
+        "Ole je bil natanko dve vrstici južno od Franzi."
+    ),
+    "Mina was in the row directly south of Franzi.": (
+        "Mina je bila v vrstici tik južno od Franzi."
+    ),
+    "Franzi was beside the parasol.": (
+        "Franzi je bila ob sončniku."
+    ),
+    "Steffi was exactly three columns east of Urška.": (
+        "Steffi je bila natanko tri stolpce vzhodno od Urške."
+    ),
+    "Caro was {where}, and the only other one in the room was {culprit}. "
+    "But nobody harmed her. {culprit} had pulled her a double espresso at the portafilter machine "
+    "and reached for the wrong tin: decaf. Caro, who runs on coffee, drank it, waited for a kick "
+    "that never came, and dozed off in the middle of a sentence. "
+    "An hour later she woke up and asked for a real one. "
+    "Urška had seen the tin from the kitchen and, for once, said nothing.": (
+        "Caro leži {where}, z njo v sobi pa je samo {culprit}. "
+        "A nihče ji ne stori nič žalega. {culprit} ji na aparatu za espresso pripravi dvojni espresso "
+        "in pri tem seže po napačni škatli: kava brez kofeina. Caro, ki jo poganja kava, ga popije, čaka na učinek, "
+        "ki ga ni, in sredi stavka zadrema. "
+        "Uro pozneje se zbudi in zahteva pravega. "
+        "Urška škatlo vidi iz kuhinje in tokrat ne reče ničesar."
+    ),
     # The case of the vanished sausage
     "The Case of the Vanished Sausage": "Primer izginule klobase",
     "Berlioz was saving a sausage for after his nap. Now his bowl is empty, "
