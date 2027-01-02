@@ -1,6 +1,6 @@
 """The flat as a square plan of rooms, furniture, doors and windows."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 
 SIDES = {"N": (-1, 0), "S": (1, 0), "W": (0, -1), "E": (0, 1)}
@@ -296,6 +296,29 @@ def _pieces(kind, name, *cells):
     return {cell: Furniture(name, kind) for cell in cells}
 
 
+# What stands indoors in the flat as it is built, whatever the terrace is laid out for.
+TRUE_FLAT_INDOORS = {
+    **_pieces(CAT_SPOT, "Desk", (2, 1)),
+    **_pieces(BLOCKED, "Wardrobe", (3, 3), (4, 3), (9, 1)),
+    **_pieces(CAT_SPOT, "Chest of drawers", (3, 4)),
+    **_pieces(SEAT, "Bed", (3, 7), (3, 8)),
+    **_pieces(SEAT, "Toilet", (5, 7), (8, 1)),
+    **_pieces(SEAT, "Shower", (5, 10)),
+    **_pieces(BLOCKED, "Kitchen counter", (6, 8), (6, 9), (6, 10), (6, 11), (6, 12), (7, 11), (7, 12)),
+    **_pieces(CAT_SPOT, "Coat rack", (8, 3)),
+    **_pieces(CAT_SPOT, "Sideboard", (8, 6), (9, 11)),
+    **_pieces(SEAT, "Dining chair", (8, 9), (8, 12), (9, 10)),
+    **_pieces(CAT_SPOT, "Dining table", (8, 10), (8, 11)),
+    **_pieces(BLOCKED, "Fireplace", (9, 4), (9, 5)),
+    **_pieces(BLOCKED, "Glass cabinet", (10, 4)),
+    **_pieces(BLOCKED, "TV", (11, 4)),
+    **_pieces(CAT_SPOT, "Cat tree", (12, 4)),
+    **_pieces(CAT_SPOT, "Coffee table", (11, 7)),
+    **_pieces(SEAT, "Sofa", (11, 8), (12, 8), (12, 7)),
+    **_pieces(CAT_SPOT, "Bookshelf", (10, 10), (11, 10)),
+    **_pieces(CAT_SPOT, "Standing desk", (11, 1)),
+}
+
 # The flat as it is built and furnished: twelve columns of flat with the terrace strip east of them,
 # and eleven rows of flat between one row of terrace in the north and three in the south. That makes
 # fifteen rows for thirteen columns, so two rows stay empty. In the north-east the terrace is a
@@ -325,25 +348,7 @@ TRUE_FLAT = Plan(
         TERRACE: "Terrace",
     },
     furniture={
-        **_pieces(CAT_SPOT, "Desk", (2, 1)),
-        **_pieces(BLOCKED, "Wardrobe", (3, 3), (4, 3), (9, 1)),
-        **_pieces(CAT_SPOT, "Chest of drawers", (3, 4)),
-        **_pieces(SEAT, "Bed", (3, 7), (3, 8)),
-        **_pieces(SEAT, "Toilet", (5, 7), (8, 1)),
-        **_pieces(SEAT, "Shower", (5, 10)),
-        **_pieces(BLOCKED, "Kitchen counter", (6, 8), (6, 9), (6, 10), (6, 11), (6, 12), (7, 11), (7, 12)),
-        **_pieces(CAT_SPOT, "Coat rack", (8, 3)),
-        **_pieces(CAT_SPOT, "Sideboard", (8, 6), (9, 11)),
-        **_pieces(SEAT, "Dining chair", (8, 9), (8, 12), (9, 10)),
-        **_pieces(CAT_SPOT, "Dining table", (8, 10), (8, 11)),
-        **_pieces(BLOCKED, "Fireplace", (9, 4), (9, 5)),
-        **_pieces(BLOCKED, "Glass cabinet", (10, 4)),
-        **_pieces(BLOCKED, "TV", (11, 4)),
-        **_pieces(CAT_SPOT, "Cat tree", (12, 4)),
-        **_pieces(CAT_SPOT, "Coffee table", (11, 7)),
-        **_pieces(SEAT, "Sofa", (11, 8), (12, 8), (12, 7)),
-        **_pieces(CAT_SPOT, "Bookshelf", (10, 10), (11, 10)),
-        **_pieces(CAT_SPOT, "Standing desk", (11, 1)),
+        **TRUE_FLAT_INDOORS,
         **_pieces(SEAT, "Garden chair", (1, 6), (1, 8), (13, 8), (14, 7), (14, 9), (15, 8)),
         **_pieces(CAT_SPOT, "Garden table", (1, 7), (14, 8)),
         **_pieces(SEAT, "Sun lounger", (14, 12), (15, 11)),
@@ -387,4 +392,19 @@ TRUE_FLAT = Plan(
         TERRACE: (1, 1),
     },
     compass=(1.5, 6.0),
+)
+
+# The same flat on a coffee afternoon: indoors nothing has moved, and the terrace has the same
+# pieces in other places.
+TRUE_FLAT_FOR_COFFEE = replace(
+    TRUE_FLAT,
+    furniture={
+        **TRUE_FLAT_INDOORS,
+        **_pieces(SEAT, "Garden chair", (1, 2), (1, 4), (13, 5), (14, 4), (14, 6), (15, 5)),
+        **_pieces(CAT_SPOT, "Garden table", (1, 3), (14, 5)),
+        **_pieces(SEAT, "Sun lounger", (13, 11), (13, 13)),
+        **_pieces(BLOCKED, "Parasol", (13, 12)),
+        **_pieces(CAT_SPOT, "Drinks cooler", (15, 9)),
+        **_pieces(BLOCKED, "Plant", (1, 9), (5, 13), (12, 3), (15, 1)),
+    },
 )

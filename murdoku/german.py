@@ -227,6 +227,66 @@ GERMAN = {
         "als Erste nicht mehr aus, prustete los und ging die nächste Runde mixen. Alex merkte nichts. Er "
         "war draußen an der Kühlbox und suchte das Eis."
     ),
+    # The case of the false coffee
+    "The Case of the False Coffee": "Der Fall des falschen Kaffees",
+    "It is coffee and cake at Rathochstraße, and the espresso machine has been hissing all afternoon. "
+    "Caro, who never says no to a coffee, has only just emptied her cup when she is found lying motionless. "
+    "Nobody admits to anything. "
+    "Work out where everyone was at that moment, and who was alone in a room with her.": (
+        "In der Rathochstraße gibt es Kaffee und Kuchen, und die Siebträgermaschine zischt schon den ganzen Nachmittag. "
+        "Caro, die zu einem Kaffee nie Nein sagt, hat ihre Tasse gerade erst geleert, da liegt sie regungslos da. "
+        "Niemand gibt etwas zu. "
+        "Finde heraus, wo alle in diesem Moment waren und wer mit ihr allein in einem Raum war."
+    ),
+    "The culprit is the one character who was alone in a room with Caro.": (
+        "Schuldig ist die eine Figur, die mit Caro allein in einem Raum war."
+    ),
+    "Alex was beside the fireplace, exactly three rows north of Caro.": (
+        "Alex war neben dem Kamin, genau drei Zeilen nördlich von Caro."
+    ),
+    "Urška was in the row directly south of Steffi.": (
+        "Urška war in der Zeile direkt südlich von Steffi."
+    ),
+    "Berlioz was on a garden table.": (
+        "Berlioz war auf einem Gartentisch."
+    ),
+    "Mathias was sitting on a toilet, exactly one column west of Caro.": (
+        "Mathias saß auf einer Toilette, genau eine Spalte westlich von Caro."
+    ),
+    "Sarah was in the row directly north of Mathias, exactly two columns west of him.": (
+        "Sarah war in der Zeile direkt nördlich von Mathias, genau zwei Spalten westlich von ihm."
+    ),
+    "Žana was not in a room with Ole.": (
+        "Žana war nicht in einem Raum mit Ole."
+    ),
+    "Brin was alone in his room, with not even a cat, in the row directly south of Alex.": (
+        "Brin war allein in seinem Raum, ohne auch nur eine Katze, in der Zeile direkt südlich von Alex."
+    ),
+    "Ole was exactly two rows south of Franzi.": (
+        "Ole war genau zwei Zeilen südlich von Franzi."
+    ),
+    "Mina was in the row directly south of Franzi.": (
+        "Mina war in der Zeile direkt südlich von Franzi."
+    ),
+    "Franzi was beside the parasol.": (
+        "Franzi war neben dem Sonnenschirm."
+    ),
+    "Steffi was exactly three columns east of Urška.": (
+        "Steffi war genau drei Spalten östlich von Urška."
+    ),
+    "Caro was {where}, and the only other one in the room was {culprit}. "
+    "But nobody harmed her. {culprit} had pulled her a double espresso at the portafilter machine "
+    "and reached for the wrong tin: decaf. Caro, who runs on coffee, drank it, waited for a kick "
+    "that never came, and dozed off in the middle of a sentence. "
+    "An hour later she woke up and asked for a real one. "
+    "Urška had seen the tin from the kitchen and, for once, said nothing.": (
+        "Caro lag {where}, und außer ihr war nur {culprit} im Raum. "
+        "Aber niemand hat ihr etwas getan. {culprit} hatte ihr an der Siebträgermaschine einen doppelten Espresso gezogen "
+        "und dabei zur falschen Dose gegriffen: entkoffeiniert. Caro, die ohne Kaffee nicht läuft, trank ihn, wartete auf einen Kick, "
+        "der nie kam, und nickte mitten im Satz ein. "
+        "Eine Stunde später wachte sie auf und verlangte einen richtigen. "
+        "Urška hatte die Dose von der Küche aus gesehen und ausnahmsweise nichts gesagt."
+    ),
     # The case of the vanished sausage
     "The Case of the Vanished Sausage": "Der Fall der verschwundenen Wurst",
     "Berlioz was saving a sausage for after his nap. Now his bowl is empty, "

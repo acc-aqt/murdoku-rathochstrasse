@@ -89,6 +89,10 @@ def shares_room_with_any(plan, others):
     return PositionsCondition(tuple(others), holds)
 
 
+def not_in_room_with(plan, other):
+    return _compares(other, lambda own, theirs: plan.room_at(own) != plan.room_at(theirs))
+
+
 def alone_in_room(plan):
     def holds(who, positions):
         room = plan.room_at(positions[who])
