@@ -36,12 +36,12 @@ CAST = (
 VICTIM = "Berlioz"
 
 CLUES = (
-    Clue("Žana", "Žana was sitting on a dining chair.", cell_ok=on(PLAN, "Dining chair")),
-    Clue("Brin", "Brin was beside the kitchen counter.", cell_ok=beside(PLAN, "Kitchen counter")),
-    Clue("Berlioz", "Berlioz was napping on the sofa.", cell_ok=on(PLAN, "Sofa")),
-    Clue("Manouche", "Manouche was beside the bookshelf.", cell_ok=beside(PLAN, "Bookshelf")),
-    Clue("Alex", "Alex was sitting on the toilet.", cell_ok=on(PLAN, "Toilet")),
-    Clue("Urška", "Urška was in the hallway.", cell_ok=in_room(PLAN, "H")),
+    Clue("Žana", "Žana was sitting on a dining chair.", on(PLAN, "Dining chair")),
+    Clue("Brin", "Brin was beside the kitchen counter.", beside(PLAN, "Kitchen counter")),
+    Clue("Berlioz", "Berlioz was napping on the sofa.", on(PLAN, "Sofa")),
+    Clue("Manouche", "Manouche was beside the bookshelf.", beside(PLAN, "Bookshelf")),
+    Clue("Alex", "Alex was sitting on the toilet.", on(PLAN, "Toilet")),
+    Clue("Urška", "Urška was in the hallway.", in_room(PLAN, "H")),
 )
 
 REVEAL = (

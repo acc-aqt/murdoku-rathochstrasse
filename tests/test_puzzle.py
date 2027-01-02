@@ -4,7 +4,18 @@ from dataclasses import replace
 from murdoku import horizontal_host, lifeless_cat, petrified_tomcat, silent_spritz, vanished_sausage
 from murdoku.cases import CASES
 from murdoku.grid import CAT_SPOT, FLAT, FLAT_WITH_TERRACE, SUMMER_TERRACE, TERRACE, TRUE_FLAT, Plan
-from murdoku.solver import Character, Clue, Puzzle, culprit, occupants, placements_without_guessing, solutions
+from murdoku.clues import north_of
+from murdoku.solver import (
+    CellCondition,
+    Character,
+    Clue,
+    PositionsCondition,
+    Puzzle,
+    culprit,
+    occupants,
+    placements_without_guessing,
+    solutions,
+)
 
 
 HARD_CASES = tuple(case for case in CASES if case is not vanished_sausage.CASE)
@@ -98,8 +109,7 @@ class VanishedSausageTest(unittest.TestCase):
             sorted(character.name for character in self.puzzle.cast),
         )
         for clue in self.puzzle.clues:
-            self.assertIsNotNone(clue.cell_ok, clue.text)
-            self.assertIsNone(clue.check, clue.text)
+            self.assertEqual([type(condition) for condition in clue.conditions], [CellCondition], clue.text)
 
     def test_it_is_solved_without_guessing(self):
         self.assertEqual(placements_without_guessing(self.puzzle), self.positions)
@@ -273,6 +283,63 @@ class HorizontalHostTest(unittest.TestCase):
         self.assertIn(culprit(self.case.puzzle, self.positions), horizontal_host.PEOPLE)
 
 
+def hall(size):
+    return Plan(
+        room_rows=("A" * size,) * size,
+        room_names={"A": "Hall"},
+        furniture={},
+        doors=(),
+        windows=(),
+        room_labels={},
+        compass=(0, 0),
+    )
+
+
+def two_in_a_hall(*clues):
+    cast = (Character("Ada", "A"), Character("Bo", "B"))
+    return Puzzle(plan=hall(2), cast=cast, victim="Ada", clues=clues)
+
+
+class ConditionsTest(unittest.TestCase):
+    def test_a_cell_condition_narrows_where_its_character_can_be(self):
+        self.assertEqual(len(solutions(two_in_a_hall())), 2)
+        pinned = two_in_a_hall(Clue("Ada", "", CellCondition(lambda cell: cell == (1, 1))))
+        self.assertEqual(solutions(pinned), [{"Ada": (1, 1), "Bo": (2, 2)}])
+
+    def test_a_positions_condition_judges_its_character_against_those_it_reads(self):
+        puzzle = two_in_a_hall(Clue("Ada", "", north_of("Bo")))
+        self.assertEqual([found["Ada"][0] for found in solutions(puzzle)], [1, 1])
+
+    def test_a_positions_condition_runs_whichever_of_its_characters_is_placed_first(self):
+        first_row = CellCondition(lambda cell: cell[0] == 1)
+        for placed_first in ("Ada", "Bo"):
+            puzzle = two_in_a_hall(Clue("Ada", "", north_of("Bo")), Clue(placed_first, "", first_row))
+            expected = 2 if placed_first == "Ada" else 0
+            self.assertEqual(len(solutions(puzzle)), expected, placed_first)
+
+    def test_a_positions_condition_only_sees_positions_once_all_it_reads_are_placed(self):
+        seen = []
+
+        def holds(who, positions):
+            seen.append((who, set(positions)))
+            return True
+
+        cast = tuple(Character(name, name[0]) for name in ("Ada", "Bo", "Cy"))
+        clues = (
+            Clue("Cy", "", PositionsCondition(("Ada",), holds)),
+            Clue("Bo", "", CellCondition(lambda cell: cell == (1, 1))),
+        )
+        solutions(Puzzle(plan=hall(3), cast=cast, victim="Ada", clues=clues))
+        self.assertTrue(seen)
+        for who, placed in seen:
+            self.assertEqual(who, "Cy")
+            self.assertLessEqual({"Ada", "Cy"}, placed)
+
+    def test_a_clue_takes_nothing_but_conditions(self):
+        with self.assertRaises(TypeError):
+            Clue("Ada", "", lambda cell: True)
+
+
 class RowsToSpareTest(unittest.TestCase):
     """A board with more rows than characters: a row nobody else can be in may simply stay empty."""
 
@@ -287,8 +354,8 @@ class RowsToSpareTest(unittest.TestCase):
             compass=(0, 0),
         )
         clues = (
-            Clue("Ada", "", cell_ok=lambda cell: cell in ((1, 1), (2, 2))),
-            Clue("Bo", "", cell_ok=lambda cell: cell in ((2, 1), (2, 2))),
+            Clue("Ada", "", CellCondition(lambda cell: cell in ((1, 1), (2, 2)))),
+            Clue("Bo", "", CellCondition(lambda cell: cell in ((2, 1), (2, 2)))),
         )
         puzzle = Puzzle(plan=plan, cast=(Character("Ada", "A"), Character("Bo", "B")), victim="Ada", clues=clues)
         self.assertEqual(placements_without_guessing(puzzle), {})

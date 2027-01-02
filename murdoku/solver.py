@@ -1,6 +1,7 @@
 """Finds every placement of the cast that satisfies the rules and the clues."""
 
 from dataclasses import dataclass
+from functools import partial
 
 from murdoku.grid import Plan
 
@@ -13,18 +14,37 @@ class Character:
 
 
 @dataclass(frozen=True)
-class Clue:
-    """A statement about one character.
+class CellCondition:
+    """Judges the cell of the clue's character alone: holds(cell)."""
 
-    cell_ok judges that character's cell alone. check judges the positions of
-    the characters in needs, or of everybody when needs is None.
+    holds: object
+
+
+EVERYBODY = object()
+
+
+@dataclass(frozen=True)
+class PositionsCondition:
+    """Judges where characters are: holds(who, positions), with who the clue's character.
+
+    reads names the other characters it looks up in positions, or is EVERYBODY.
+    The solver calls holds once who and all of them are placed.
     """
 
-    who: str
-    text: str
-    cell_ok: object = None
-    check: object = None
-    needs: tuple = None
+    reads: tuple
+    holds: object
+
+
+class Clue:
+    """A statement about one character, true when all its conditions hold."""
+
+    def __init__(self, who, text, *conditions):
+        for condition in conditions:
+            if not isinstance(condition, (CellCondition, PositionsCondition)):
+                raise TypeError(f"{who}'s clue got {condition!r}, which is not a condition")
+        self.who = who
+        self.text = text
+        self.conditions = conditions
 
 
 @dataclass(frozen=True)
@@ -46,11 +66,19 @@ def culprit(puzzle, positions):
     return others[0] if len(others) == 1 else None
 
 
+def _conditions(puzzle, kind):
+    """Every condition of that kind, as pairs of the clue's character and the condition."""
+    return [
+        (clue.who, condition)
+        for clue in puzzle.clues
+        for condition in clue.conditions
+        if isinstance(condition, kind)
+    ]
+
+
 def _domain(puzzle, character):
     cell_tests = [
-        clue.cell_ok
-        for clue in puzzle.clues
-        if clue.who == character.name and clue.cell_ok
+        condition.holds for who, condition in _conditions(puzzle, CellCondition) if who == character.name
     ]
     return [
         cell
@@ -59,19 +87,21 @@ def _domain(puzzle, character):
     ]
 
 
+def _checks_after(puzzle, order):
+    """For each character in order, the checks that can run once that character is placed."""
+    checks = [[] for _ in order]
+    for who, condition in _conditions(puzzle, PositionsCondition):
+        needed = order if condition.reads is EVERYBODY else (who, *condition.reads)
+        last = max(order.index(name) for name in needed)
+        checks[last].append(partial(condition.holds, who))
+    return checks
+
+
 def solutions(puzzle, limit=2):
     """Up to limit placements, each a dict of name -> cell."""
     domains = {character.name: _domain(puzzle, character) for character in puzzle.cast}
     order = sorted(domains, key=lambda name: len(domains[name]))
-    everybody = set(order)
-
-    checks_after = [[] for _ in order]
-    for clue in puzzle.clues:
-        if clue.check is None:
-            continue
-        needed = everybody if clue.needs is None else set(clue.needs) | {clue.who}
-        last = max(order.index(name) for name in needed)
-        checks_after[last].append(clue.check)
+    checks_after = _checks_after(puzzle, order)
 
     found = []
     positions = {}

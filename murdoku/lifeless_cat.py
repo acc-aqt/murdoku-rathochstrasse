@@ -42,36 +42,33 @@ CLUES = (
     Clue(
         "Alex",
         "Alex was in a room with a sideboard, further north than Urška.",
-        cell_ok=in_room_with(FLAT, "Sideboard"),
-        check=north_of("Alex", "Urška"),
-        needs=("Urška",),
+        in_room_with(FLAT, "Sideboard"),
+        north_of("Urška"),
     ),
     Clue(
         "Urška",
         "Urška was in a room with a sideboard.",
-        cell_ok=in_room_with(FLAT, "Sideboard"),
+        in_room_with(FLAT, "Sideboard"),
     ),
     Clue(
         "Berlioz",
         "Berlioz was beside the bookshelf, further south than Brin.",
-        cell_ok=beside(FLAT, "Bookshelf"),
-        check=south_of("Berlioz", "Brin"),
-        needs=("Brin",),
+        beside(FLAT, "Bookshelf"),
+        south_of("Brin"),
     ),
     Clue(
         "Mathias",
         "Mathias was in the room with the Lego.",
-        cell_ok=in_room_with(FLAT, "Lego"),
+        in_room_with(FLAT, "Lego"),
     ),
-    Clue("Sarah", "Sarah was sitting on a dining chair.", cell_ok=on(FLAT, "Dining chair")),
-    Clue("Žana", "Žana was beside a wardrobe.", cell_ok=beside(FLAT, "Wardrobe")),
+    Clue("Sarah", "Sarah was sitting on a dining chair.", on(FLAT, "Dining chair")),
+    Clue("Žana", "Žana was beside a wardrobe.", beside(FLAT, "Wardrobe")),
     Clue(
         "Brin",
         "Brin was in a room with a cat.",
-        check=shares_room_with_any(FLAT, "Brin", CATS),
-        needs=CATS,
+        shares_room_with_any(FLAT, CATS),
     ),
-    Clue("Ole", "Ole was sitting on a toilet.", cell_ok=on(FLAT, "Toilet")),
+    Clue("Ole", "Ole was sitting on a toilet.", on(FLAT, "Toilet")),
 )
 
 REVEAL = (
